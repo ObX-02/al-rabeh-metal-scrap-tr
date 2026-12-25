@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "Site Settings",
+      "description": "Global business profile, contact details, hero content, and SEO defaults for AL RABEH METAL SCRAP TR.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "brandMark": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "whatsapp": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "plusCode": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "mapsUrl": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "workingHours": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "heroHeadline": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "heroSubline": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "showcaseHeadline": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "heroImage": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "footerBio": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "socialFacebook": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "socialInstagram": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "socialYoutube": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "defaultMetaTitle": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "defaultMetaDescription": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "defaultKeywords": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "defaultOgImage": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "robotsTxt": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "placeId": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "syncedPhotos": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "brandMark", "ownerName", "email", "address", "mapsUrl", "heroHeadline", "showcaseHeadline", "defaultMetaTitle", "defaultMetaDescription", "updatedAt"]
+    },
+    "CmsPage": {
+      "title": "CMS Page",
+      "description": "Editable website pages, Services sub-pages, and custom pages with dedicated SEO metadata.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "navLabel": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "category": { "type": "string", "enum": ["core", "service", "custom"] },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "heroImage": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "bodyContent": { "type": "string", "minLength": 0, "maxLength": 12000 },
+        "highlights": { "type": "array" },
+        "showInNav": { "type": "boolean" },
+        "showInServicesMenu": { "type": "boolean" },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "seoTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "seoDescription": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "seoKeywords": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "seoOgImage": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "seoCanonical": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "seoRobots": { "type": "string", "enum": ["index, follow", "noindex, follow", "index, nofollow", "noindex, nofollow"] },
+        "seoSchemaType": { "type": "string", "enum": ["WebPage", "Service", "AboutPage", "ContactPage", "FAQPage"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "navLabel", "category", "heroHeadline", "showInNav", "showInServicesMenu", "order", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "Catalog Item",
+      "description": "Showcase grid material cards mirroring the Woodland 2-column showcase grid.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Non-Ferrous", "Ferrous", "Industrial"] },
+        "materialType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "volumeRange": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "gradeLevel": { "type": "number" },
+        "priorityLevel": { "type": "number" },
+        "gradeLabel": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "volumeLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "pickupLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "image": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "subtitle", "category", "materialType", "volumeRange", "gradeLevel", "priorityLevel", "gradeLabel", "volumeLabel", "pickupLabel", "order", "published", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "Blog Post",
+      "description": "Articles and market updates with SEO metadata.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "image": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "seoTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "seoDescription": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "excerpt", "content", "category", "publishedDate", "published", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Quote Inquiry",
+      "description": "Visitor contact and scrap quote submissions (PII protected, admin read only).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "material": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "quantity": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Quoted", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Singleton site settings document at siteSettings/main."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CmsPage" },
+      "description": "Editable core, service sub-pages, and custom pages."
+    },
+    "/catalogItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Showcase grid material cards."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Market updates and recycling articles."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer quote requests with PII isolated to admins."
+    }
+  }
+}

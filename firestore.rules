@@ -1,0 +1,325 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything not explicitly permitted.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Primitive Helpers ───────────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'hussainshahid8645@gmail.com' ||
+          request.auth.token.email == 'ruqiyaismail70@gmail.com'
+        );
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ─── Validation Blueprints ───────────────────────────────────────────────
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'businessName', 'brandMark', 'ownerName', 'email', 'address',
+        'mapsUrl', 'heroHeadline', 'showcaseHeadline',
+        'defaultMetaTitle', 'defaultMetaDescription', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'businessName', 'brandMark', 'ownerName', 'email', 'phone', 'whatsapp',
+        'address', 'plusCode', 'mapsUrl', 'workingHours',
+        'heroHeadline', 'heroSubline', 'showcaseHeadline', 'heroImage',
+        'footerBio', 'socialFacebook', 'socialInstagram', 'socialYoutube',
+        'defaultMetaTitle', 'defaultMetaDescription', 'defaultKeywords',
+        'defaultOgImage', 'robotsTxt', 'placeId', 'lat', 'lng',
+        'syncedPhotos', 'updatedAt'
+      ]) &&
+      isStr(data.businessName, 2, 120) &&
+      isStr(data.brandMark, 2, 40) &&
+      isStr(data.ownerName, 2, 80) &&
+      isStr(data.email, 5, 120) &&
+      isOptStr(data, 'phone', 40) &&
+      isOptStr(data, 'whatsapp', 40) &&
+      isStr(data.address, 5, 240) &&
+      isOptStr(data, 'plusCode', 40) &&
+      isStr(data.mapsUrl, 10, 300) &&
+      isOptStr(data, 'workingHours', 200) &&
+      isStr(data.heroHeadline, 5, 140) &&
+      isOptStr(data, 'heroSubline', 180) &&
+      isStr(data.showcaseHeadline, 5, 140) &&
+      isOptStr(data, 'heroImage', 600) &&
+      isOptStr(data, 'footerBio', 400) &&
+      isOptStr(data, 'socialFacebook', 240) &&
+      isOptStr(data, 'socialInstagram', 240) &&
+      isOptStr(data, 'socialYoutube', 240) &&
+      isStr(data.defaultMetaTitle, 5, 120) &&
+      isStr(data.defaultMetaDescription, 10, 300) &&
+      isOptStr(data, 'defaultKeywords', 300) &&
+      isOptStr(data, 'defaultOgImage', 600) &&
+      isOptStr(data, 'robotsTxt', 500) &&
+      isOptStr(data, 'placeId', 160) &&
+      (!('lat' in data) || data.lat is number) &&
+      (!('lng' in data) || data.lng is number) &&
+      (!('syncedPhotos' in data) || (
+        data.syncedPhotos is list &&
+        data.syncedPhotos.size() <= 10 &&
+        (data.syncedPhotos.size() == 0 || data.syncedPhotos[0] is string)
+      )) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCmsPage(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'navLabel', 'category', 'heroHeadline',
+        'showInNav', 'showInServicesMenu', 'order', 'published',
+        'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'title', 'navLabel', 'category', 'heroHeadline',
+        'heroSubtitle', 'heroImage', 'bodyContent', 'highlights',
+        'showInNav', 'showInServicesMenu', 'order', 'published',
+        'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImage',
+        'seoCanonical', 'seoRobots', 'seoSchemaType',
+        'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      isStr(data.slug, 1, 100) && data.slug.matches('^[a-z0-9\\-]+$') &&
+      isStr(data.title, 1, 120) &&
+      isStr(data.navLabel, 1, 50) &&
+      data.category in ['core', 'service', 'custom'] &&
+      isStr(data.heroHeadline, 1, 160) &&
+      isOptStr(data, 'heroSubtitle', 260) &&
+      isOptStr(data, 'heroImage', 600) &&
+      isOptStr(data, 'bodyContent', 12000) &&
+      (!('highlights' in data) || (
+        data.highlights is list &&
+        data.highlights.size() <= 10 &&
+        (data.highlights.size() == 0 || data.highlights[0] is string)
+      )) &&
+      data.showInNav is bool &&
+      data.showInServicesMenu is bool &&
+      data.order is number &&
+      data.published is bool &&
+      isOptStr(data, 'seoTitle', 120) &&
+      isOptStr(data, 'seoDescription', 320) &&
+      isOptStr(data, 'seoKeywords', 300) &&
+      isOptStr(data, 'seoOgImage', 600) &&
+      isOptStr(data, 'seoCanonical', 300) &&
+      (!('seoRobots' in data) || data.seoRobots in ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow']) &&
+      (!('seoSchemaType' in data) || data.seoSchemaType in ['WebPage', 'Service', 'AboutPage', 'ContactPage', 'FAQPage']) &&
+      isStr(data.authorId, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'subtitle', 'category', 'materialType',
+        'volumeRange', 'gradeLevel', 'priorityLevel', 'gradeLabel',
+        'volumeLabel', 'pickupLabel', 'order', 'published', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'title', 'subtitle', 'category', 'materialType',
+        'volumeRange', 'gradeLevel', 'priorityLevel', 'gradeLabel',
+        'volumeLabel', 'pickupLabel', 'image', 'description',
+        'order', 'published', 'updatedAt'
+      ]) &&
+      isStr(data.slug, 1, 100) && data.slug.matches('^[a-z0-9\\-]+$') &&
+      isStr(data.title, 1, 100) &&
+      isStr(data.subtitle, 1, 140) &&
+      data.category in ['Non-Ferrous', 'Ferrous', 'Industrial'] &&
+      isStr(data.materialType, 1, 60) &&
+      isStr(data.volumeRange, 1, 40) &&
+      data.gradeLevel is number && data.gradeLevel >= 1 && data.gradeLevel <= 5 &&
+      data.priorityLevel is number && data.priorityLevel >= 1 && data.priorityLevel <= 3 &&
+      isStr(data.gradeLabel, 1, 30) &&
+      isStr(data.volumeLabel, 1, 40) &&
+      isStr(data.pickupLabel, 1, 40) &&
+      isOptStr(data, 'image', 600) &&
+      isOptStr(data, 'description', 4000) &&
+      data.order is number &&
+      data.published is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'excerpt', 'content', 'category',
+        'publishedDate', 'published', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'title', 'excerpt', 'content', 'image', 'category',
+        'publishedDate', 'seoTitle', 'seoDescription', 'published', 'updatedAt'
+      ]) &&
+      isStr(data.slug, 1, 100) && data.slug.matches('^[a-z0-9\\-]+$') &&
+      isStr(data.title, 1, 140) &&
+      isStr(data.excerpt, 1, 320) &&
+      isStr(data.content, 1, 12000) &&
+      isOptStr(data, 'image', 600) &&
+      isStr(data.category, 1, 60) &&
+      isStr(data.publishedDate, 4, 30) &&
+      isOptStr(data, 'seoTitle', 120) &&
+      isOptStr(data, 'seoDescription', 320) &&
+      data.published is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+        'name', 'email', 'phone', 'message', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'email', 'phone', 'material', 'quantity', 'message', 'images', 'status', 'createdAt'
+      ]) &&
+      isStr(data.name, 2, 100) &&
+      isStr(data.email, 5, 120) &&
+      isStr(data.phone, 5, 40) &&
+      isOptStr(data, 'material', 80) &&
+      isOptStr(data, 'quantity', 60) &&
+      isStr(data.message, 5, 2000) &&
+      (!('images' in data) || (
+        data.images is list &&
+        data.images.size() <= 4 &&
+        (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 190000))
+      )) &&
+      data.status in ['New', 'Contacted', 'Quoted', 'Closed'] &&
+      data.createdAt is timestamp;
+    }
+
+    // ─── Collection Rules ────────────────────────────────────────────────────
+
+    // Admins lookup collection (locked to existing admins; bootstrap uses verified email)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Global Site Settings (public read for site rendering, admin write)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'main' && isAdmin() &&
+        isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidSiteSettings(incoming()) &&
+        isValidId(settingId) && settingId == 'main' && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'brandMark', 'ownerName', 'email', 'phone', 'whatsapp',
+          'address', 'plusCode', 'mapsUrl', 'workingHours',
+          'heroHeadline', 'heroSubline', 'showcaseHeadline', 'heroImage',
+          'footerBio', 'socialFacebook', 'socialInstagram', 'socialYoutube',
+          'defaultMetaTitle', 'defaultMetaDescription', 'defaultKeywords',
+          'defaultOgImage', 'robotsTxt', 'placeId', 'lat', 'lng',
+          'syncedPhotos', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // CMS Pages (published pages public, drafts & writes admin only)
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(pageId) && isAdmin() &&
+        isValidCmsPage(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidCmsPage(incoming()) &&
+        isValidId(pageId) && isAdmin() &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'navLabel', 'category', 'heroHeadline',
+          'heroSubtitle', 'heroImage', 'bodyContent', 'highlights',
+          'showInNav', 'showInServicesMenu', 'order', 'published',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImage',
+          'seoCanonical', 'seoRobots', 'seoSchemaType', 'updatedAt'
+        ]);
+      allow delete: if isValidId(pageId) && isAdmin();
+    }
+
+    // Catalog Showcase Items (published public, drafts & writes admin only)
+    match /catalogItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() &&
+        isValidCatalogItem(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidCatalogItem(incoming()) &&
+        isValidId(itemId) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'subtitle', 'category', 'materialType',
+          'volumeRange', 'gradeLevel', 'priorityLevel', 'gradeLabel',
+          'volumeLabel', 'pickupLabel', 'image', 'description',
+          'order', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Blog Posts (published public, drafts & writes admin only)
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(postId) && isAdmin() &&
+        isValidBlogPost(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidBlogPost(incoming()) &&
+        isValidId(postId) && isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'excerpt', 'content', 'image', 'category',
+          'publishedDate', 'seoTitle', 'seoDescription', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // Visitor Inquiries (PII strictly isolated: public can create 'New' inquiry, only admin can read/update/delete)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidInquiry(incoming()) &&
+        isValidId(inquiryId) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}
