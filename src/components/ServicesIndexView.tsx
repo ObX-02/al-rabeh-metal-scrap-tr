@@ -3,7 +3,7 @@ import { ARABIC_PAGES } from '../data/arabicContent';
 import { ASSETS } from '../data/defaultData';
 import { getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
-import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
+import { handleRouteAnchorClick, isServiceMenuPage, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView } from '../types';
 import { SafeImage } from './SafeImage';
 
@@ -20,7 +20,7 @@ export function ServicesIndexView({
 }: ServicesIndexViewProps) {
   const { lang, t } = useLanguage();
   const services = pages
-    .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
+    .filter(isServiceMenuPage)
     .sort((a, b) => a.order - b.order);
 
   const fallbackPool = [

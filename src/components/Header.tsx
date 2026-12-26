@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Languages, Menu, Search, X } from 'lucide-react';
 import { getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
-import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
+import { handleRouteAnchorClick, isServiceMenuPage, viewToPath } from '../lib/routes';
 import type { CmsPage, RouteView, SiteSettings } from '../types';
 import { BrandLogo } from './BrandLogo';
 
@@ -46,7 +46,7 @@ export function Header({
   }, []);
 
   const servicePages = pages
-    .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
+    .filter(isServiceMenuPage)
     .sort((a, b) => a.order - b.order);
 
   const customNavPages = pages
@@ -131,8 +131,8 @@ export function Header({
             </button>
 
             {servicesOpen && (
-              <div className="absolute start-0 top-full pt-3 w-64 z-50">
-                <div className="bg-white border border-[#E6DBD0] rounded-2xl shadow-[0_18px_40px_rgba(44,31,26,0.12)] py-2 overflow-hidden">
+              <div className="absolute start-0 top-full pt-3 w-72 z-50">
+                <div className="bg-white border border-[#E6DBD0] rounded-2xl shadow-[0_18px_40px_rgba(44,31,26,0.12)] py-2 max-h-[70vh] overflow-y-auto">
                   <a
                     href={viewToPath({ kind: 'services' }, pages)}
                     onClick={(e) => linkClick(e, { kind: 'services' })}

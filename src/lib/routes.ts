@@ -1,6 +1,16 @@
 import type { CmsPage, RouteView } from '../types';
 
 /**
+ * Determines whether a published page should appear in the Services dropdown,
+ * All Services index, and Footer Services column.
+ * Includes custom pages automatically unless explicitly placed only in top nav.
+ */
+export function isServiceMenuPage(p: CmsPage): boolean {
+  if (!p.published) return false;
+  return p.category === 'service' || p.showInServicesMenu || (p.category === 'custom' && !p.showInNav);
+}
+
+/**
  * Parses either a clean History API pathname (e.g. "/services/copper-scrap")
  * or a legacy hash route (e.g. "#/services/copper-scrap") into a RouteView.
  */

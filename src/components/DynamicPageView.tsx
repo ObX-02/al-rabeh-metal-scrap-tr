@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { ASSETS } from '../data/defaultData';
 import { getLocalizedPageLabel, useLocalizedPage } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
-import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
+import { handleRouteAnchorClick, isServiceMenuPage, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView } from '../types';
 import { InlineQuoteForm } from './InlineQuoteForm';
 import { SafeImage } from './SafeImage';
@@ -36,7 +36,7 @@ export function DynamicPageView({
   const page = useLocalizedPage(rawPage, lang);
 
   const serviceSiblings = allPages
-    .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
+    .filter(isServiceMenuPage)
     .sort((a, b) => a.order - b.order);
 
   const paragraphs = (page.bodyContent || '')
@@ -47,7 +47,7 @@ export function DynamicPageView({
   const heroImage =
     rawPage.heroImage || googleProfile?.photos?.[0]?.url || ASSETS.heroYard;
 
-  const isService = rawPage.category === 'service' || rawPage.showInServicesMenu;
+  const isService = isServiceMenuPage(rawPage);
 
   return (
     <div className="min-h-screen bg-[#FAF5F0] pt-20 md:pt-24">

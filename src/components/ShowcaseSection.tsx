@@ -13,7 +13,7 @@ import { ARABIC_PAGES } from '../data/arabicContent';
 import { ASSETS } from '../data/defaultData';
 import { getLocalizedCatalogItem, getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
-import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
+import { handleRouteAnchorClick, isServiceMenuPage, viewToPath } from '../lib/routes';
 import type {
   CatalogCategory,
   CatalogItem,
@@ -114,9 +114,9 @@ export function ShowcaseSection({
   const serviceCards = useMemo(
     () =>
       pages
-        .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
+        .filter(isServiceMenuPage)
         .sort((a, b) => a.order - b.order)
-        .slice(0, 4),
+        .slice(0, 6),
     [pages],
   );
 

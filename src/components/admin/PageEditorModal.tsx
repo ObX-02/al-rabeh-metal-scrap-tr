@@ -32,7 +32,7 @@ export function PageEditorModal({
   const [title, setTitle] = useState(initialPage?.title || '');
   const [slug, setSlug] = useState(initialPage?.slug || '');
   const [navLabel, setNavLabel] = useState(initialPage?.navLabel || '');
-  const [category, setCategory] = useState<PageCategory>(initialPage?.category || 'custom');
+  const [category, setCategory] = useState<PageCategory>(initialPage?.category || 'service');
   const [heroHeadline, setHeroHeadline] = useState(initialPage?.heroHeadline || '');
   const [heroSubtitle, setHeroSubtitle] = useState(initialPage?.heroSubtitle || '');
   const [heroImage, setHeroImage] = useState(initialPage?.heroImage || '');
@@ -42,7 +42,7 @@ export function PageEditorModal({
   );
   const [showInNav, setShowInNav] = useState(initialPage?.showInNav ?? false);
   const [showInServicesMenu, setShowInServicesMenu] = useState(
-    initialPage?.showInServicesMenu ?? false,
+    initialPage?.showInServicesMenu ?? true,
   );
   const [order, setOrder] = useState(initialPage?.order ?? 10);
   const [published, setPublished] = useState(initialPage?.published ?? true);

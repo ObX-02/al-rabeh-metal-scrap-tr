@@ -2,7 +2,7 @@ import { ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { SECONDARY_CONTACT } from '../data/defaultData';
 import { getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
-import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
+import { handleRouteAnchorClick, isServiceMenuPage, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView, SiteSettings } from '../types';
 import { BrandLogo } from './BrandLogo';
 
@@ -23,11 +23,11 @@ export function Footer({
 }: FooterProps) {
   const { lang, t } = useLanguage();
   const servicePages = pages
-    .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
+    .filter(isServiceMenuPage)
     .sort((a, b) => a.order - b.order);
 
   const customNavPages = pages
-    .filter((p) => p.published && p.category === 'custom')
+    .filter((p) => p.published && p.category === 'custom' && !isServiceMenuPage(p))
     .sort((a, b) => a.order - b.order);
 
   const livePhone =

@@ -51,6 +51,7 @@ import {
   ASSETS,
   DEFAULT_PAGES,
 } from '../data/defaultData';
+import { isServiceMenuPage } from '../lib/routes';
 import { slugify } from '../lib/seo';
 import type {
   BlogPost,
@@ -756,7 +757,7 @@ export function AdminDashboard({
     { id: 'inquiries', label: 'Inquiries', icon: Inbox },
   ];
 
-  const serviceCount = pages.filter((p) => p.category === 'service' || p.showInServicesMenu).length;
+  const serviceCount = pages.filter(isServiceMenuPage).length;
 
   return (
     <div className="min-h-screen bg-[#FAF5F0] text-[#2C1F1A] flex flex-col lg:flex-row">
@@ -968,9 +969,9 @@ export function AdminDashboard({
                                 >
                                   {isProtected ? 'Built-in' : 'Custom'}
                                 </span>
-                                {p.showInServicesMenu && (
+                                {isServiceMenuPage(p) && (
                                   <span className="text-[11px] text-[#A96F47] font-normal">
-                                    · Services Menu
+                                    · In Services
                                   </span>
                                 )}
                               </div>
