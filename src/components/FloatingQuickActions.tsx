@@ -157,16 +157,16 @@ export function FloatingQuickActions({
       {/* Persistent Echo-Style Floating Action Buttons */}
       <div className="flex flex-col items-end gap-3">
         {/* Visit Yard / Directions Button */}
-        <div className="relative flex items-center gap-2.5 group">
+        <div className="relative flex items-center gap-2 group">
           <button
             type="button"
             onClick={() => setActivePopup((p) => (p === 'location' ? null : 'location'))}
-            className="hidden sm:inline-flex items-center gap-1.5 bg-white border border-[#E6DBD0] text-[#2C1F1A] text-xs font-semibold px-3.5 py-1.5 rounded-full shadow-md hover:bg-[#FAF5F0] transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white border border-[#E6DBD0] text-[#2C1F1A] text-[11px] sm:text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full shadow-md hover:bg-[#FAF5F0] transition-colors whitespace-nowrap cursor-pointer"
           >
             <Navigation className="w-3 h-3 text-[#A96F47]" />
-            <span>{t('Visit Yard & Reviews', 'زيارة الساحة والتقييمات')}</span>
+            <span>{t('Visit Yard & Reviews', 'زيارة الساحة')}</span>
           </button>
-          <div className="relative">
+          <div className="relative shrink-0">
             <span
               className="echo-ring absolute inset-0 rounded-full bg-[#A96F47]"
               aria-hidden="true"
@@ -183,13 +183,13 @@ export function FloatingQuickActions({
         </div>
 
         {/* WhatsApp Button */}
-        <div className="relative flex items-center gap-2.5 group">
+        <div className="relative flex items-center gap-2 group">
           <button
             type="button"
             onClick={() => setActivePopup((p) => (p === 'whatsapp' ? null : 'whatsapp'))}
-            className="hidden sm:inline-flex items-center gap-1.5 bg-white border border-[#E6DBD0] text-[#2C1F1A] text-xs font-semibold px-3.5 py-1.5 rounded-full shadow-md hover:bg-[#FAF5F0] transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white border border-[#E6DBD0] text-[#2C1F1A] text-[11px] sm:text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full shadow-md hover:bg-[#FAF5F0] transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span>{t('Quick Rate on WhatsApp', 'سعر سريع عبر واتساب')}</span>
+            <span>{t('Quick Rate on WhatsApp', 'سعر عبر واتساب')}</span>
           </button>
           <div className="relative">
             <span

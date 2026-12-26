@@ -1,5 +1,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ASSETS } from '../data/defaultData';
+import { getLocalizedBlogPost } from '../lib/autoTranslate';
+import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { BlogPost, RouteView } from '../types';
 import { SafeImage } from './SafeImage';
@@ -12,7 +14,11 @@ interface BlogViewProps {
 }
 
 export function BlogView({ posts, activeSlug, onNavigate, onOpenQuote }: BlogViewProps) {
-  const publishedPosts = posts.filter((p) => p.published);
+  const { lang, t } = useLanguage();
+  const publishedPosts = posts
+    .filter((p) => p.published)
+    .map((p) => getLocalizedBlogPost(p, lang));
+
   const activePost = activeSlug
     ? publishedPosts.find((p) => p.slug === activeSlug)
     : undefined;
@@ -40,8 +46,8 @@ export function BlogView({ posts, activeSlug, onNavigate, onOpenQuote }: BlogVie
                 onClick={(e) => handleRouteAnchorClick(e, { kind: 'blog' }, onNavigate)}
                 className="inline-flex items-center gap-2 text-xs text-white/85 hover:text-white mb-4"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Blog</span>
+                <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+                <span>{t('Back to Blog', 'العودة إلى المدونة')}</span>
               </a>
               <p className="text-xs text-[#ECCEB8]">
                 {activePost.category} · {activePost.publishedDate}
@@ -64,7 +70,7 @@ export function BlogView({ posts, activeSlug, onNavigate, onOpenQuote }: BlogVie
                 onClick={() => onOpenQuote(activePost.title)}
                 className="px-6 py-2.5 text-sm font-semibold bg-[#A96F47] hover:bg-[#8B5734] text-white rounded-full transition-colors cursor-pointer"
               >
-                Request Scrap Valuation
+                {t('Request Scrap Valuation', 'اطلب تقييم الخردة')}
               </button>
             </div>
           </div>
@@ -76,9 +82,12 @@ export function BlogView({ posts, activeSlug, onNavigate, onOpenQuote }: BlogVie
   return (
     <div className="min-h-screen bg-[#FAF5F0] pt-24 md:pt-28 pb-20">
       <section className="max-w-[1380px] mx-auto px-6 md:px-10 mb-12 text-center animate-fade-up">
-        <p className="text-xs font-semibold text-[#8B5734]">Insights &amp; Recycling Guides</p>
+        <p className="text-xs font-semibold text-[#8B5734]">
+          {t('Insights & Recycling Guides', 'أدلة ومقالات إعادة التدوير')}
+        </p>
         <h1 className="mt-2 text-3xl md:text-5xl font-display font-extrabold text-[#2C1F1A] tracking-tight">
-          Market <span className="text-[#A96F47]">Blog</span>
+          {t('Market ', 'مدونة ')}
+          <span className="text-[#A96F47]">{t('Blog', 'السوق')}</span>
         </h1>
       </section>
 
@@ -114,8 +123,8 @@ export function BlogView({ posts, activeSlug, onNavigate, onOpenQuote }: BlogVie
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2C1F1A] group-hover:text-[#A96F47]">
-                    <span>Read Article</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>{t('Read Article', 'اقرأ المقال')}</span>
+                    <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                   </span>
                 </div>
               </a>

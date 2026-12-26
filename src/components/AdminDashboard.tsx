@@ -22,8 +22,9 @@ import {
 } from 'firebase/firestore';
 import {
   ArrowLeft,
-  Copy,
   Download,
+  Eye,
+  EyeOff,
   FilePlus2,
   FileText,
   Globe,
@@ -48,10 +49,7 @@ import {
 } from '../lib/firebase';
 import {
   ASSETS,
-  DEFAULT_BLOG_POSTS,
-  DEFAULT_CATALOG_ITEMS,
   DEFAULT_PAGES,
-  DEFAULT_SITE_SETTINGS,
 } from '../data/defaultData';
 import { slugify } from '../lib/seo';
 import type {
@@ -62,7 +60,9 @@ import type {
   GoogleBusinessProfile,
   Inquiry,
   InquiryStatus,
+  RobotsDirective,
   RouteView,
+  SchemaType,
   SiteSettings,
 } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -108,7 +108,6 @@ export function AdminDashboard({
   const [tab, setTab] = useState<AdminTab>('overview');
   const [authError, setAuthError] = useState('');
   const [notice, setNotice] = useState('');
-  const [seeding, setSeeding] = useState(false);
 
   // Username/password Firebase login form state (no hardcoded password in client bundle)
   const [loginUsername, setLoginUsername] = useState('');
@@ -122,7 +121,44 @@ export function AdminDashboard({
   const [passwordStatus, setPasswordStatus] = useState('');
 
   const [editingPage, setEditingPage] = useState<CmsPage | null>(null);
+  const [pageModalTab, setPageModalTab] = useState<'content' | 'arabic' | 'seo'>('content');
   const [pageModalOpen, setPageModalOpen] = useState(false);
+
+  const openPageModal = (
+    page: CmsPage | null,
+    initialTab: 'content' | 'arabic' | 'seo' = 'content',
+  ) => {
+    setEditingPage(page);
+    setPageModalTab(initialTab);
+    setPageModalOpen(true);
+  };
+
+  const defaultPageIds = useMemo(() => new Set(DEFAULT_PAGES.map((p) => p.id)), []);
+
+  // Top page selector state for SEO Manager ('__home__' or a CmsPage.id)
+  const [selectedSeoId, setSelectedSeoId] = useState<string>('__home__');
+  const [pageSeoTitle, setPageSeoTitle] = useState('');
+  const [pageSeoDesc, setPageSeoDesc] = useState('');
+  const [pageSeoKeywords, setPageSeoKeywords] = useState('');
+  const [pageSeoCanonical, setPageSeoCanonical] = useState('');
+  const [pageSeoOgImage, setPageSeoOgImage] = useState('');
+  const [pageSeoRobots, setPageSeoRobots] = useState<RobotsDirective>('index, follow');
+  const [pageSeoSchema, setPageSeoSchema] = useState<SchemaType>('WebPage');
+  const [savingPageSeo, setSavingPageSeo] = useState(false);
+
+  useEffect(() => {
+    if (selectedSeoId === '__home__') return;
+    const target = pages.find((p) => p.id === selectedSeoId);
+    if (target) {
+      setPageSeoTitle(target.seoTitle || '');
+      setPageSeoDesc(target.seoDescription || '');
+      setPageSeoKeywords(target.seoKeywords || '');
+      setPageSeoCanonical(target.seoCanonical || '');
+      setPageSeoOgImage(target.seoOgImage || '');
+      setPageSeoRobots(target.seoRobots || 'index, follow');
+      setPageSeoSchema(target.seoSchemaType || 'WebPage');
+    }
+  }, [selectedSeoId, pages]);
 
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [inquiriesLoaded, setInquiriesLoaded] = useState(false);
@@ -296,56 +332,6 @@ export function AdminDashboard({
     }
   };
 
-  const handleSeedDatabase = async () => {
-    if (!user || !isAuthorizedAdmin) return;
-    setSeeding(true);
-    try {
-      await setDoc(doc(db, 'siteSettings', 'main'), {
-        ...DEFAULT_SITE_SETTINGS,
-        phone: googleProfile?.internationalPhoneNumber || DEFAULT_SITE_SETTINGS.phone,
-        address: googleProfile?.formattedAddress || DEFAULT_SITE_SETTINGS.address,
-        placeId: googleProfile?.placeId || '',
-        lat: googleProfile?.location?.lat ?? DEFAULT_SITE_SETTINGS.lat,
-        lng: googleProfile?.location?.lng ?? DEFAULT_SITE_SETTINGS.lng,
-        syncedPhotos: (googleProfile?.photos || []).slice(0, 10).map((p) => p.url),
-        updatedAt: serverTimestamp(),
-      });
-
-      for (const p of DEFAULT_PAGES) {
-        const { id, ...rest } = p;
-        await setDoc(doc(db, 'pages', id), {
-          ...rest,
-          authorId: user.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      for (const item of DEFAULT_CATALOG_ITEMS) {
-        const { id, ...rest } = item;
-        await setDoc(doc(db, 'catalogItems', id), {
-          ...rest,
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      for (const post of DEFAULT_BLOG_POSTS) {
-        const { id, ...rest } = post;
-        await setDoc(doc(db, 'blogPosts', id), {
-          ...rest,
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      await onRefreshData();
-      showToast('Default website pages, catalog, blog, and settings saved to Firestore.');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'siteSettings/main');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const handleApplyGoogleProfile = async () => {
     if (!googleProfile) {
       onSyncGoogle();
@@ -418,8 +404,10 @@ export function AdminDashboard({
     isNew: boolean,
   ) => {
     if (!user) return;
-    const { id, ...rest } = pageData;
-    const docId = slugify(id || rest.slug);
+    const { id, ...rawRest } = pageData;
+    const cleanEntries = Object.entries(rawRest).filter(([, v]) => v !== undefined);
+    const rest = Object.fromEntries(cleanEntries);
+    const docId = slugify(id || pageData.slug);
     try {
       if (isNew) {
         await setDoc(doc(db, 'pages', docId), {
@@ -445,13 +433,79 @@ export function AdminDashboard({
         }
       }
       await onRefreshData();
-      showToast(isNew ? `Page "${rest.title}" created.` : `Page "${rest.title}" updated.`);
+      showToast(isNew ? `Page "${pageData.title}" created.` : `Page "${pageData.title}" updated.`);
     } catch (err) {
       handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, `pages/${docId}`);
     }
   };
 
+  const handleTogglePagePublished = async (page: CmsPage) => {
+    if (!user) return;
+    const nextPublished = !page.published;
+    try {
+      if (page.createdAt) {
+        await updateDoc(doc(db, 'pages', page.id), {
+          published: nextPublished,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        const cleanRest = Object.fromEntries(
+          Object.entries(page).filter(
+            ([k, v]) => k !== 'id' && k !== 'createdAt' && k !== 'updatedAt' && k !== 'authorId' && v !== undefined,
+          ),
+        );
+        await setDoc(doc(db, 'pages', page.id), {
+          ...cleanRest,
+          published: nextPublished,
+          authorId: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await onRefreshData();
+      showToast(
+        nextPublished
+          ? `"${page.title}" is now Published live.`
+          : `"${page.title}" moved to Draft (safely kept in Admin).`,
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `pages/${page.id}`);
+    }
+  };
+
+  const handleSaveSelectedPageSeo = async (e: FormEvent) => {
+    e.preventDefault();
+    if (selectedSeoId === '__home__') {
+      await saveSiteSettings(settingsForm);
+      return;
+    }
+    const target = pages.find((p) => p.id === selectedSeoId);
+    if (!target) return;
+    setSavingPageSeo(true);
+    try {
+      await handleSavePage(
+        {
+          ...target,
+          seoTitle: pageSeoTitle.trim().slice(0, 120),
+          seoDescription: pageSeoDesc.trim().slice(0, 320),
+          seoKeywords: pageSeoKeywords.trim().slice(0, 300),
+          seoCanonical: pageSeoCanonical.trim().slice(0, 300),
+          seoOgImage: pageSeoOgImage.trim().slice(0, 600),
+          seoRobots: pageSeoRobots,
+          seoSchemaType: pageSeoSchema,
+        },
+        false,
+      );
+    } finally {
+      setSavingPageSeo(false);
+    }
+  };
+
   const handleDeletePage = async (page: CmsPage) => {
+    if (defaultPageIds.has(page.id)) {
+      await handleTogglePagePublished({ ...page, published: true });
+      return;
+    }
     try {
       await deleteDoc(doc(db, 'pages', page.id));
       await onRefreshData();
@@ -555,7 +609,7 @@ export function AdminDashboard({
   };
 
   const sitemapXml = useMemo(() => {
-    const base = window.location.origin;
+    const base = 'https://al-rabeh-metal-scrap-tr.vercel.app';
     const urls = [
       `${base}/`,
       `${base}/services`,
@@ -569,39 +623,11 @@ export function AdminDashboard({
     ];
     const items = urls
       .map(
-        (u) => `  <url>\n    <loc>${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
+        (u) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>2026-12-25</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
       )
       .join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>`;
   }, [pages, blogPosts]);
-
-  const jsonLdPreview = useMemo(() => {
-    return JSON.stringify(
-      {
-        '@context': 'https://schema.org',
-        '@type': 'LocalBusiness',
-        name: settingsForm.businessName,
-        description: settingsForm.defaultMetaDescription,
-        email: settingsForm.email,
-        telephone: settingsForm.phone || undefined,
-        founder: { '@type': 'Person', name: settingsForm.ownerName },
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: settingsForm.address,
-          addressLocality: 'Sharjah',
-          addressCountry: 'AE',
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: settingsForm.lat,
-          longitude: settingsForm.lng,
-        },
-        hasMap: settingsForm.mapsUrl,
-      },
-      null,
-      2,
-    );
-  }, [settingsForm]);
 
   const downloadFile = (filename: string, content: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -797,10 +823,7 @@ export function AdminDashboard({
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setEditingPage(null);
-                setPageModalOpen(true);
-              }}
+              onClick={() => openPageModal(null, 'content')}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] whitespace-nowrap cursor-pointer transition-colors"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
@@ -845,52 +868,47 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-[#E6DBD0] rounded-3xl p-6 space-y-4 shadow-xs">
+              <div className="bg-white border border-[#E6DBD0] rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                <div className="space-y-1 max-w-xl">
                   <h2 className="text-base font-display font-semibold text-[#2C1F1A]">
-                    Google Business Profile Sync
+                    Quick Actions
                   </h2>
                   <p className="text-xs text-[#6E594D] leading-relaxed">
-                    {googleProfile
-                      ? `Connected to "${googleProfile.displayName}" (${googleProfile.photos.length} photos found${googleProfile.internationalPhoneNumber ? `, phone ${googleProfile.internationalPhoneNumber}` : ''}).`
-                      : 'Fetch live address, phone number, opening hours, and photos from your Google Maps profile.'}
+                    All built-in pages, service sub-pages, and custom pages are active and safe. Select any section below to update content, SEO, or customer inquiries.
                   </p>
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={onSyncGoogle}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#DFD1C4] text-[#2C1F1A] rounded-full hover:bg-[#FAF5F0] cursor-pointer transition-colors"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Refresh from Google</span>
-                    </button>
-                    {googleProfile && (
-                      <button
-                        type="button"
-                        onClick={handleApplyGoogleProfile}
-                        className="px-4 py-2 text-xs font-medium bg-[#2C1F1A] text-white rounded-full hover:bg-[#413028] cursor-pointer transition-colors"
-                      >
-                        Save Synced Profile to Database
-                      </button>
-                    )}
-                  </div>
                 </div>
-
-                <div className="bg-white border border-[#E6DBD0] rounded-3xl p-6 space-y-4 shadow-xs">
-                  <h2 className="text-base font-display font-semibold text-[#2C1F1A]">
-                    Initialize Firestore Content
-                  </h2>
-                  <p className="text-xs text-[#6E594D] leading-relaxed">
-                    Save the default pages, Services sub-pages, 6 showcase material cards, blog posts, and business settings into your cloud Firestore database so every edit persists permanently.
-                  </p>
+                <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
-                    disabled={seeding}
-                    onClick={handleSeedDatabase}
-                    className="px-5 py-2 text-xs font-semibold bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] disabled:opacity-50 cursor-pointer transition-colors"
+                    onClick={() => setTab('seo')}
+                    className="px-4 py-2 text-xs font-semibold bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] cursor-pointer transition-colors"
                   >
-                    {seeding ? 'Saving to Firestore...' : 'Save Default Content to Database'}
+                    Open SEO Manager
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('pages')}
+                    className="px-4 py-2 text-xs font-semibold bg-[#2C1F1A] text-white rounded-full hover:bg-[#413028] cursor-pointer transition-colors"
+                  >
+                    Manage Pages
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSyncGoogle}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#DFD1C4] text-[#2C1F1A] rounded-full hover:bg-[#FAF5F0] cursor-pointer transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh Google</span>
+                  </button>
+                  {googleProfile && (
+                    <button
+                      type="button"
+                      onClick={handleApplyGoogleProfile}
+                      className="px-4 py-2 text-xs font-medium bg-[#F3EAE1] text-[#2C1F1A] rounded-full hover:bg-[#E6DBD0] cursor-pointer transition-colors"
+                    >
+                      Save Synced Profile
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -910,10 +928,7 @@ export function AdminDashboard({
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingPage(null);
-                    setPageModalOpen(true);
-                  }}
+                  onClick={() => openPageModal(null, 'content')}
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] cursor-pointer transition-colors"
                 >
                   <FilePlus2 className="w-4 h-4" />
@@ -937,210 +952,348 @@ export function AdminDashboard({
                     {pages
                       .slice()
                       .sort((a, b) => a.order - b.order)
-                      .map((p) => (
-                        <tr key={p.id} className="hover:bg-[#FAF5F0]/60 transition-colors">
-                          <td className="py-3.5 px-5 font-medium text-[#2C1F1A]">
-                            {p.title}
-                            {p.showInServicesMenu && (
-                              <span className="ml-2 text-[11px] text-[#A96F47] font-normal">
-                                · Services Menu
+                      .map((p) => {
+                        const isProtected = defaultPageIds.has(p.id);
+                        return (
+                          <tr key={p.id} className="hover:bg-[#FAF5F0]/60 transition-colors">
+                            <td className="py-3.5 px-5 font-medium text-[#2C1F1A]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span>{p.title}</span>
+                                <span
+                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                    isProtected
+                                      ? 'bg-[#ECCEB8]/45 text-[#8B5734]'
+                                      : 'bg-[#EDE9E5] text-[#5C463B]'
+                                  }`}
+                                >
+                                  {isProtected ? 'Built-in' : 'Custom'}
+                                </span>
+                                {p.showInServicesMenu && (
+                                  <span className="text-[11px] text-[#A96F47] font-normal">
+                                    · Services Menu
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono text-xs text-[#6E594D]">
+                              /{p.category === 'service' ? 'services/' : ''}
+                              {p.slug}
+                            </td>
+                            <td className="py-3.5 px-4 text-xs text-[#5C463B] capitalize">
+                              {p.category}
+                            </td>
+                            <td className="py-3.5 px-4 font-mono text-xs text-[#6E594D] tabular-nums">
+                              {(p.seoTitle || '').length} chars
+                            </td>
+                            <td className="py-3.5 px-4 text-xs">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full font-medium ${
+                                  p.published
+                                    ? 'bg-emerald-50 text-emerald-800'
+                                    : 'bg-amber-50 text-amber-800'
+                                }`}
+                              >
+                                {p.published ? 'Published' : 'Draft'}
                               </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono text-xs text-[#6E594D]">
-                            /{p.category === 'service' ? 'services/' : ''}
-                            {p.slug}
-                          </td>
-                          <td className="py-3.5 px-4 text-xs text-[#5C463B] capitalize">
-                            {p.category}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono text-xs text-[#6E594D] tabular-nums">
-                            {(p.seoTitle || '').length} chars
-                          </td>
-                          <td className="py-3.5 px-4 text-xs text-[#5C463B]">
-                            {p.published ? 'Published' : 'Draft'}
-                          </td>
-                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingPage(p);
-                                setPageModalOpen(true);
-                              }}
-                              className="p-1.5 text-[#6E594D] hover:text-[#2C1F1A] cursor-pointer"
-                              aria-label={`Edit ${p.title}`}
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePage(p)}
-                              className="p-1.5 text-[#9A8577] hover:text-red-700 cursor-pointer ml-1"
-                              aria-label={`Delete ${p.title}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => openPageModal(p, 'seo')}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#8B5734] bg-[#FAF5F0] border border-[#E6DBD0] hover:border-[#A96F47] rounded-full cursor-pointer mr-1.5"
+                                aria-label={`Edit SEO for ${p.title}`}
+                              >
+                                <SearchCheck className="w-3.5 h-3.5" />
+                                <span>SEO</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPageModal(p, 'content')}
+                                className="p-1.5 text-[#6E594D] hover:text-[#2C1F1A] cursor-pointer"
+                                aria-label={`Edit ${p.title}`}
+                                title="Edit page content & Arabic"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              {isProtected ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleTogglePagePublished(p)}
+                                  className="p-1.5 text-[#6E594D] hover:text-[#A96F47] cursor-pointer ml-1"
+                                  aria-label={p.published ? `Hide ${p.title} (keep safe)` : `Publish ${p.title}`}
+                                  title={
+                                    p.published
+                                      ? 'Hide as Draft (built-in pages stay safe)'
+                                      : 'Restore & Publish live'
+                                  }
+                                >
+                                  {p.published ? (
+                                    <EyeOff className="w-4 h-4" />
+                                  ) : (
+                                    <Eye className="w-4 h-4" />
+                                  )}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePage(p)}
+                                  className="p-1.5 text-[#9A8577] hover:text-red-700 cursor-pointer ml-1"
+                                  aria-label={`Delete ${p.title}`}
+                                  title="Delete custom page"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
 
-          {/* GLOBAL SEO MANAGER */}
-          {tab === 'seo' && (
-            <div className="space-y-8">
-              <form
-                onSubmit={(e: FormEvent) => {
-                  e.preventDefault();
-                  void saveSiteSettings(settingsForm);
-                }}
-                className="bg-white border border-[#E6DBD0] rounded-3xl p-6 md:p-8 space-y-5 shadow-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE6DD] pb-4">
+          {/* CLEAN SEO MANAGER WITH TOP PAGE-NAME SELECTOR */}
+          {tab === 'seo' && (() => {
+            const sortedPages = pages.slice().sort((a, b) => a.order - b.order);
+            const selectedPage =
+              selectedSeoId === '__home__'
+                ? null
+                : sortedPages.find((p) => p.id === selectedSeoId) || null;
+            const liveBase = 'https://al-rabeh-metal-scrap-tr.vercel.app';
+            const liveUrl = selectedPage
+              ? selectedPage.seoCanonical ||
+                `${liveBase}/${selectedPage.category === 'service' ? 'services/' : ''}${selectedPage.slug}`
+              : `${liveBase}/`;
+            const previewTitle = selectedPage
+              ? pageSeoTitle || `${selectedPage.title} – ${settings.businessName}`
+              : settingsForm.defaultMetaTitle || settings.businessName;
+            const previewDesc = selectedPage
+              ? pageSeoDesc || selectedPage.heroSubtitle || settings.defaultMetaDescription
+              : settingsForm.defaultMetaDescription;
+
+            return (
+              <div className="space-y-6">
+                {/* Top Header + Download sitemap.xml */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-xl font-display font-bold text-[#2C1F1A]">
-                      Global SEO Configuration
+                      Select Page for SEO
                     </h2>
-                    <p className="text-xs text-[#6E594D] mt-1">
-                      Controls default search title, description, OpenGraph image, keywords, and robots.txt.
+                    <p className="text-xs text-[#6E594D] mt-0.5">
+                      Click any page name below to edit its Google title, description, and keywords.
                     </p>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={savingSettings}
-                    className="px-6 py-2 text-xs font-semibold bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] disabled:opacity-50 cursor-pointer transition-colors"
-                  >
-                    {savingSettings ? 'Saving...' : 'Save Global SEO'}
-                  </button>
-                </div>
-
-                <label className="block space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#5C463B] font-medium">Default Meta Title</span>
-                    <span className="font-mono text-[#8A7568] tabular-nums">
-                      {settingsForm.defaultMetaTitle.length} / 120
-                    </span>
-                  </div>
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={settingsForm.defaultMetaTitle}
-                    onChange={(e) =>
-                      setSettingsForm({ ...settingsForm, defaultMetaTitle: e.target.value })
-                    }
-                    className={INPUT_CLS}
-                  />
-                </label>
-
-                <label className="block space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#5C463B] font-medium">Default Meta Description</span>
-                    <span className="font-mono text-[#8A7568] tabular-nums">
-                      {settingsForm.defaultMetaDescription.length} / 300
-                    </span>
-                  </div>
-                  <textarea
-                    rows={3}
-                    maxLength={300}
-                    value={settingsForm.defaultMetaDescription}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        defaultMetaDescription: e.target.value,
-                      })
-                    }
-                    className={INPUT_CLS}
-                  />
-                </label>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <label className="block space-y-1.5 text-xs">
-                    <span className="text-[#5C463B] font-medium">Default Keywords</span>
-                    <input
-                      type="text"
-                      maxLength={300}
-                      value={settingsForm.defaultKeywords}
-                      onChange={(e) =>
-                        setSettingsForm({ ...settingsForm, defaultKeywords: e.target.value })
-                      }
-                      className={INPUT_CLS}
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-xs">
-                    <span className="text-[#5C463B] font-medium">Default OpenGraph Image URL</span>
-                    <input
-                      type="text"
-                      maxLength={600}
-                      value={settingsForm.defaultOgImage}
-                      onChange={(e) =>
-                        setSettingsForm({ ...settingsForm, defaultOgImage: e.target.value })
-                      }
-                      className={INPUT_CLS}
-                    />
-                  </label>
-                </div>
-
-                <label className="block space-y-1.5 text-xs">
-                  <span className="text-[#5C463B] font-medium">robots.txt</span>
-                  <textarea
-                    rows={3}
-                    maxLength={500}
-                    value={settingsForm.robotsTxt}
-                    onChange={(e) =>
-                      setSettingsForm({ ...settingsForm, robotsTxt: e.target.value })
-                    }
-                    className={`${INPUT_CLS} font-mono text-xs`}
-                  />
-                </label>
-              </form>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-[#E6DBD0] rounded-3xl p-6 space-y-4 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-display font-semibold text-[#2C1F1A]">
-                      LocalBusiness JSON-LD Schema
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(jsonLdPreview);
-                        showToast('JSON-LD schema copied to clipboard.');
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#A96F47] hover:text-[#8B5734] font-medium cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </button>
-                  </div>
-                  <pre className="bg-[#FAF5F0] border border-[#E6DBD0] rounded-2xl p-4 text-[11px] font-mono text-[#5C463B] overflow-x-auto max-h-72">
-                    {jsonLdPreview}
-                  </pre>
-                </div>
-
-                <div className="bg-white border border-[#E6DBD0] rounded-3xl p-6 space-y-4 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-display font-semibold text-[#2C1F1A]">
-                      XML Sitemap Preview
-                    </h3>
+                  <div className="flex flex-wrap gap-2.5">
                     <button
                       type="button"
                       onClick={() => downloadFile('sitemap.xml', sitemapXml, 'application/xml')}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#A96F47] hover:text-[#8B5734] font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#2C1F1A] text-white rounded-full hover:bg-[#413028] cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download XML</span>
+                      <span>Download sitemap.xml</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPageModal(null, 'seo')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] cursor-pointer"
+                    >
+                      <FilePlus2 className="w-3.5 h-3.5" />
+                      <span>Add New Page</span>
                     </button>
                   </div>
-                  <pre className="bg-[#FAF5F0] border border-[#E6DBD0] rounded-2xl p-4 text-[11px] font-mono text-[#5C463B] overflow-x-auto max-h-72">
-                    {sitemapXml}
-                  </pre>
                 </div>
+
+                {/* Top Horizontal Page Selector Bar */}
+                <div className="bg-white border border-[#E6DBD0] rounded-3xl p-4 shadow-xs">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSeoId('__home__')}
+                      className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        selectedSeoId === '__home__'
+                          ? 'bg-[#A96F47] text-white shadow-sm'
+                          : 'bg-[#FAF5F0] text-[#5C463B] border border-[#E6DBD0] hover:border-[#A96F47]'
+                      }`}
+                    >
+                      Home Page
+                    </button>
+                    {sortedPages.map((p) => {
+                      const active = selectedSeoId === p.id;
+                      return (
+                        <button
+                          key={`sel-${p.id}`}
+                          type="button"
+                          onClick={() => setSelectedSeoId(p.id)}
+                          className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#A96F47] text-white shadow-sm'
+                              : 'bg-[#FAF5F0] text-[#5C463B] border border-[#E6DBD0] hover:border-[#A96F47]'
+                          }`}
+                        >
+                          {p.navLabel || p.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Inline SEO Editor for Selected Page */}
+                <form
+                  onSubmit={handleSaveSelectedPageSeo}
+                  className="bg-white border border-[#E6DBD0] rounded-3xl p-6 md:p-8 space-y-5 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE6DD] pb-4">
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-display font-bold text-[#2C1F1A] truncate">
+                        {selectedPage ? selectedPage.title : 'Home Page SEO'}
+                      </h3>
+                      <p className="text-xs font-mono text-[#8B5734] truncate mt-0.5">{liveUrl}</p>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={selectedPage ? savingPageSeo : savingSettings}
+                      className="px-6 py-2.5 text-xs font-semibold bg-[#A96F47] text-white rounded-full hover:bg-[#8B5734] disabled:opacity-50 cursor-pointer transition-colors"
+                    >
+                      {(selectedPage ? savingPageSeo : savingSettings) ? 'Saving...' : 'Save SEO'}
+                    </button>
+                  </div>
+
+                  {/* Live Google Preview */}
+                  <div className="bg-[#FAF5F0] border border-[#E6DBD0] rounded-2xl p-4 space-y-0.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8B5734]">
+                      Google Preview
+                    </div>
+                    <div className="text-xs text-emerald-800 truncate">{liveUrl}</div>
+                    <div className="text-base text-[#1a0dab] font-medium line-clamp-1">
+                      {previewTitle}
+                    </div>
+                    <div className="text-xs text-neutral-700 line-clamp-2">{previewDesc}</div>
+                  </div>
+
+                  <label className="block space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C463B] font-medium">Meta Title (30–60 chars ideal)</span>
+                      <span className="font-mono text-[#8A7568] tabular-nums">
+                        {(selectedPage ? pageSeoTitle : settingsForm.defaultMetaTitle).length} / 120
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={selectedPage ? pageSeoTitle : settingsForm.defaultMetaTitle}
+                      onChange={(e) =>
+                        selectedPage
+                          ? setPageSeoTitle(e.target.value)
+                          : setSettingsForm({ ...settingsForm, defaultMetaTitle: e.target.value })
+                      }
+                      className={INPUT_CLS}
+                    />
+                  </label>
+
+                  <label className="block space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C463B] font-medium">
+                        Meta Description (120–160 chars ideal)
+                      </span>
+                      <span className="font-mono text-[#8A7568] tabular-nums">
+                        {(selectedPage ? pageSeoDesc : settingsForm.defaultMetaDescription).length} / 320
+                      </span>
+                    </div>
+                    <textarea
+                      rows={3}
+                      maxLength={320}
+                      value={selectedPage ? pageSeoDesc : settingsForm.defaultMetaDescription}
+                      onChange={(e) =>
+                        selectedPage
+                          ? setPageSeoDesc(e.target.value)
+                          : setSettingsForm({
+                              ...settingsForm,
+                              defaultMetaDescription: e.target.value,
+                            })
+                      }
+                      className={INPUT_CLS}
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="block space-y-1.5 text-xs">
+                      <span className="text-[#5C463B] font-medium">Keywords (comma separated)</span>
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={selectedPage ? pageSeoKeywords : settingsForm.defaultKeywords}
+                        onChange={(e) =>
+                          selectedPage
+                            ? setPageSeoKeywords(e.target.value)
+                            : setSettingsForm({ ...settingsForm, defaultKeywords: e.target.value })
+                        }
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <label className="block space-y-1.5 text-xs">
+                      <span className="text-[#5C463B] font-medium">OpenGraph Image URL</span>
+                      <input
+                        type="text"
+                        maxLength={600}
+                        value={selectedPage ? pageSeoOgImage : settingsForm.defaultOgImage}
+                        onChange={(e) =>
+                          selectedPage
+                            ? setPageSeoOgImage(e.target.value)
+                            : setSettingsForm({ ...settingsForm, defaultOgImage: e.target.value })
+                        }
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                  </div>
+
+                  {selectedPage && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                      <label className="block space-y-1.5 text-xs">
+                        <span className="text-[#5C463B] font-medium">Canonical URL (optional)</span>
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={pageSeoCanonical}
+                          onChange={(e) => setPageSeoCanonical(e.target.value)}
+                          placeholder={liveUrl}
+                          className={INPUT_CLS}
+                        />
+                      </label>
+                      <label className="block space-y-1.5 text-xs">
+                        <span className="text-[#5C463B] font-medium">Robots</span>
+                        <select
+                          value={pageSeoRobots}
+                          onChange={(e) => setPageSeoRobots(e.target.value as RobotsDirective)}
+                          className={INPUT_CLS}
+                        >
+                          <option value="index, follow">index, follow</option>
+                          <option value="noindex, follow">noindex, follow</option>
+                          <option value="index, nofollow">index, nofollow</option>
+                          <option value="noindex, nofollow">noindex, nofollow</option>
+                        </select>
+                      </label>
+                      <label className="block space-y-1.5 text-xs">
+                        <span className="text-[#5C463B] font-medium">Schema Type</span>
+                        <select
+                          value={pageSeoSchema}
+                          onChange={(e) => setPageSeoSchema(e.target.value as SchemaType)}
+                          className={INPUT_CLS}
+                        >
+                          <option value="WebPage">WebPage</option>
+                          <option value="Service">Service</option>
+                          <option value="AboutPage">AboutPage</option>
+                          <option value="ContactPage">ContactPage</option>
+                          <option value="FAQPage">FAQPage</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </form>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* CATALOG SHOWCASE GRID */}
           {tab === 'catalog' && (
@@ -1637,7 +1790,9 @@ export function AdminDashboard({
       {/* Page Editor Modal */}
       {pageModalOpen && (
         <PageEditorModal
+          key={`${editingPage?.id || 'new'}-${pageModalTab}`}
           initialPage={editingPage}
+          initialTab={pageModalTab}
           availablePhotos={availablePhotos}
           onClose={() => setPageModalOpen(false)}
           onSave={handleSavePage}

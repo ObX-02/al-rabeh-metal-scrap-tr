@@ -5,6 +5,7 @@ import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView, SiteSettings } from '../types';
 import { SafeImage } from './SafeImage';
+import { InlineQuoteForm } from './InlineQuoteForm';
 
 interface WoodlandHeroProps {
   settings: SiteSettings;
@@ -12,6 +13,15 @@ interface WoodlandHeroProps {
   googleProfile: GoogleBusinessProfile | null;
   onNavigate: (view: RouteView) => void;
   onOpenQuote?: () => void;
+  onSubmitInquiry?: (data: {
+    name: string;
+    email: string;
+    phone: string;
+    material: string;
+    quantity: string;
+    message: string;
+    images?: string[];
+  }) => Promise<void>;
 }
 
 export function WoodlandHero({
@@ -20,6 +30,7 @@ export function WoodlandHero({
   googleProfile,
   onNavigate,
   onOpenQuote,
+  onSubmitInquiry,
 }: WoodlandHeroProps) {
   const { t } = useLanguage();
   const [tonsCount, setTonsCount] = useState(11840);
@@ -96,27 +107,31 @@ export function WoodlandHero({
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
-              <button
-                type="button"
-                onClick={() => (onOpenQuote ? onOpenQuote() : onNavigate({ kind: 'contact' }))}
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white bg-[#A96F47] hover:bg-[#8B5734] rounded-full shadow-[0_10px_24px_rgba(169,111,71,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer"
-              >
-                <span>{t('Get Quote & Upload Photos', 'اطلب تسعيرة وأرسل صور الخردة')}</span>
-                <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-              </button>
-
               <a
                 href={viewToPath({ kind: 'services' }, pages)}
                 onClick={(e) => handleRouteAnchorClick(e, { kind: 'services' }, onNavigate)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#2C1F1A] bg-white/95 border border-[#E6DBD0] hover:border-[#A96F47] hover:-translate-y-0.5 rounded-full transition-all shadow-xs"
+                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white bg-[#A96F47] hover:bg-[#8B5734] rounded-full shadow-[0_10px_24px_rgba(169,111,71,0.3)] hover:-translate-y-0.5 transition-all"
               >
                 <span>{t('Explore Services', 'استكشف الخدمات')}</span>
+                <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              </a>
+
+              <a
+                href={`tel:${livePhone.replace(/\s+/g, '')}`}
+                dir="ltr"
+                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#2C1F1A] bg-white/95 border border-[#E6DBD0] hover:border-[#A96F47] hover:-translate-y-0.5 rounded-full transition-all shadow-xs tabular-nums"
+              >
+                <Phone className="w-4 h-4 text-[#A96F47]" />
+                <span>{livePhone}</span>
               </a>
             </div>
           </div>
 
           {/* Right Angled Rounded Real Photo Collage with smooth vertical drift */}
-          <div className="lg:col-span-6 relative h-[360px] sm:h-[440px] lg:h-[520px] flex items-center justify-center overflow-hidden rounded-[32px]">
+          <div
+            dir="ltr"
+            className="lg:col-span-6 relative h-[360px] sm:h-[440px] lg:h-[520px] flex items-center justify-center overflow-hidden rounded-[32px]"
+          >
             <div className="grid grid-cols-3 gap-3.5 md:gap-4 transform -rotate-12 scale-110 w-[116%]">
               <div className="space-y-3.5 md:space-y-4 mt-8 animate-hero-up">
                 <div className="aspect-[4/5] rounded-2xl overflow-hidden shadow-[0_16px_36px_rgba(44,31,26,0.16)] border-2 border-white bg-[#F3EAE1]">
@@ -178,8 +193,11 @@ export function WoodlandHero({
           </div>
         </div>
 
+        {/* Always-visible front-page Quote & Photo Upload Form */}
+        {onSubmitInquiry && <InlineQuoteForm onSubmitInquiry={onSubmitInquiry} />}
+
         {/* Bottom 3-Column Strip matching video frame 0:01 with live counter & real phone */}
-        <div className="mt-8 bg-white/95 backdrop-blur border border-[#E6DBD0] rounded-2xl shadow-[0_10px_30px_rgba(44,31,26,0.06)] p-5 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#EFE6DD]">
+        <div className="mt-6 bg-white/95 backdrop-blur border border-[#E6DBD0] rounded-2xl shadow-[0_10px_30px_rgba(44,31,26,0.06)] p-5 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#EFE6DD]">
           <div className="flex items-center gap-4">
             <div className="w-11 h-11 rounded-2xl bg-[#F3EAE1] text-[#8B5734] flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" />

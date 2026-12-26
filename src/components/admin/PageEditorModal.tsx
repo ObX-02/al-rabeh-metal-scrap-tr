@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
-import { X } from 'lucide-react';
+import { Languages, Loader2, X } from 'lucide-react';
+import { autoTranslateEnToAr } from '../../lib/autoTranslate';
 import { slugify } from '../../lib/seo';
 import type {
   CmsPage,
@@ -10,6 +11,7 @@ import type {
 
 interface PageEditorModalProps {
   initialPage: CmsPage | null;
+  initialTab?: 'content' | 'arabic' | 'seo';
   availablePhotos: string[];
   onClose: () => void;
   onSave: (page: Omit<CmsPage, 'createdAt' | 'updatedAt' | 'authorId'>, isNew: boolean) => Promise<void>;
@@ -20,12 +22,13 @@ const INPUT_CLS =
 
 export function PageEditorModal({
   initialPage,
+  initialTab = 'content',
   availablePhotos,
   onClose,
   onSave,
 }: PageEditorModalProps) {
   const isNew = !initialPage;
-  const [tab, setTab] = useState<'content' | 'seo'>('content');
+  const [tab, setTab] = useState<'content' | 'arabic' | 'seo'>(initialTab);
   const [title, setTitle] = useState(initialPage?.title || '');
   const [slug, setSlug] = useState(initialPage?.slug || '');
   const [navLabel, setNavLabel] = useState(initialPage?.navLabel || '');
@@ -56,8 +59,74 @@ export function PageEditorModal({
     initialPage?.seoSchemaType || 'WebPage',
   );
 
+  const [titleAr, setTitleAr] = useState(initialPage?.titleAr || '');
+  const [navLabelAr, setNavLabelAr] = useState(initialPage?.navLabelAr || '');
+  const [heroHeadlineAr, setHeroHeadlineAr] = useState(initialPage?.heroHeadlineAr || '');
+  const [heroSubtitleAr, setHeroSubtitleAr] = useState(initialPage?.heroSubtitleAr || '');
+  const [bodyContentAr, setBodyContentAr] = useState(initialPage?.bodyContentAr || '');
+  const [highlightsArText, setHighlightsArText] = useState(
+    (initialPage?.highlightsAr || []).join('\n'),
+  );
+  const [translating, setTranslating] = useState(false);
+  const [translateNote, setTranslateNote] = useState('');
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const handleAutoTranslate = async () => {
+    if (!title.trim() && !heroHeadline.trim() && !bodyContent.trim()) {
+      setTranslateNote('Fill in the English Page Content tab first, then click Auto-Translate.');
+      return;
+    }
+    setTranslating(true);
+    setTranslateNote('');
+    try {
+      const [trTitle, trNav, trHead, trSub] = await Promise.all([
+        title.trim() ? autoTranslateEnToAr(title) : Promise.resolve(''),
+        (navLabel.trim() || title.trim())
+          ? autoTranslateEnToAr(navLabel.trim() || title.trim())
+          : Promise.resolve(''),
+        heroHeadline.trim() ? autoTranslateEnToAr(heroHeadline) : Promise.resolve(''),
+        heroSubtitle.trim() ? autoTranslateEnToAr(heroSubtitle) : Promise.resolve(''),
+      ]);
+      if (trTitle) setTitleAr(trTitle);
+      if (trNav) setNavLabelAr(trNav);
+      if (trHead) setHeroHeadlineAr(trHead);
+      if (trSub) setHeroSubtitleAr(trSub);
+
+      if (bodyContent.trim()) {
+        const paras = bodyContent
+          .split(/\n{2,}/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        const trParas: string[] = [];
+        for (const p of paras) {
+          trParas.push(await autoTranslateEnToAr(p));
+        }
+        setBodyContentAr(trParas.join('\n\n'));
+      }
+
+      const enHighlights = highlightsText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      if (enHighlights.length > 0) {
+        const trHighlights: string[] = [];
+        for (const h of enHighlights) {
+          trHighlights.push(await autoTranslateEnToAr(h));
+        }
+        setHighlightsArText(trHighlights.join('\n'));
+      }
+
+      setTranslateNote('Arabic fields auto-translated. Review them and click Save to publish both languages.');
+    } catch {
+      setTranslateNote('Auto-translation could not reach the translation service. You can still type Arabic manually or retry.');
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -84,36 +153,48 @@ export function PageEditorModal({
 
     setSaving(true);
     try {
-      await onSave(
-        {
-          id: initialPage?.id || cleanSlug,
-          slug: cleanSlug,
-          title: title.trim().slice(0, 120),
-          navLabel: (navLabel.trim() || title.trim()).slice(0, 50),
-          category,
-          heroHeadline: heroHeadline.trim().slice(0, 160),
-          heroSubtitle: heroSubtitle.trim().slice(0, 260),
-          heroImage: heroImage.trim().slice(0, 600),
-          bodyContent: bodyContent.slice(0, 12000),
-          highlights: highlightsText
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .slice(0, 10),
-          showInNav,
-          showInServicesMenu,
-          order: Number(order) || 0,
-          published,
-          seoTitle: seoTitle.trim().slice(0, 120),
-          seoDescription: seoDescription.trim().slice(0, 320),
-          seoKeywords: seoKeywords.trim().slice(0, 300),
-          seoOgImage: seoOgImage.trim().slice(0, 600),
-          seoCanonical: seoCanonical.trim().slice(0, 300),
-          seoRobots,
-          seoSchemaType,
-        },
-        isNew,
-      );
+      const highlightsAr = highlightsArText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+
+      const payload: Omit<CmsPage, 'createdAt' | 'updatedAt' | 'authorId'> = {
+        id: initialPage?.id || cleanSlug,
+        slug: cleanSlug,
+        title: title.trim().slice(0, 120),
+        navLabel: (navLabel.trim() || title.trim()).slice(0, 50),
+        category,
+        heroHeadline: heroHeadline.trim().slice(0, 160),
+        heroSubtitle: heroSubtitle.trim().slice(0, 260),
+        heroImage: heroImage.trim().slice(0, 600),
+        bodyContent: bodyContent.slice(0, 12000),
+        highlights: highlightsText
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(0, 10),
+        showInNav,
+        showInServicesMenu,
+        order: Number(order) || 0,
+        published,
+        seoTitle: seoTitle.trim().slice(0, 120),
+        seoDescription: seoDescription.trim().slice(0, 320),
+        seoKeywords: seoKeywords.trim().slice(0, 300),
+        seoOgImage: seoOgImage.trim().slice(0, 600),
+        seoCanonical: seoCanonical.trim().slice(0, 300),
+        seoRobots,
+        seoSchemaType,
+      };
+
+      if (titleAr.trim()) payload.titleAr = titleAr.trim().slice(0, 140);
+      if (navLabelAr.trim()) payload.navLabelAr = navLabelAr.trim().slice(0, 60);
+      if (heroHeadlineAr.trim()) payload.heroHeadlineAr = heroHeadlineAr.trim().slice(0, 200);
+      if (heroSubtitleAr.trim()) payload.heroSubtitleAr = heroSubtitleAr.trim().slice(0, 320);
+      if (bodyContentAr.trim()) payload.bodyContentAr = bodyContentAr.slice(0, 12000);
+      if (highlightsAr.length > 0) payload.highlightsAr = highlightsAr;
+
+      await onSave(payload, isNew);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save page.');
@@ -128,7 +209,8 @@ export function PageEditorModal({
     heroSubtitle ||
     'Configure a meta description between 120 and 160 characters for strong search snippets.';
   const previewUrl =
-    seoCanonical || `https://alrabehscrap.ae/${category === 'service' ? 'services/' : ''}${slug || 'new-page'}`;
+    seoCanonical ||
+    `https://al-rabeh-metal-scrap-tr.vercel.app/${category === 'service' ? 'services/' : ''}${slug || 'new-page'}`;
 
   return (
     <div className="fixed inset-0 z-50 bg-[#2C1F1A]/45 backdrop-blur-sm flex items-center justify-center p-4">
@@ -152,11 +234,11 @@ export function PageEditorModal({
           </button>
         </div>
 
-        <div className="px-6 pt-3 flex items-center gap-6 border-b border-[#EFE6DD] text-sm bg-white">
+        <div className="px-6 pt-3 flex items-center gap-6 border-b border-[#EFE6DD] text-sm bg-white overflow-x-auto">
           <button
             type="button"
             onClick={() => setTab('content')}
-            className={`pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`pb-3 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'content'
                 ? 'border-[#A96F47] text-[#2C1F1A] font-semibold'
                 : 'border-transparent text-[#6E594D] hover:text-[#2C1F1A]'
@@ -166,8 +248,20 @@ export function PageEditorModal({
           </button>
           <button
             type="button"
+            onClick={() => setTab('arabic')}
+            className={`pb-3 border-b-2 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              tab === 'arabic'
+                ? 'border-[#A96F47] text-[#2C1F1A] font-semibold'
+                : 'border-transparent text-[#6E594D] hover:text-[#2C1F1A]'
+            }`}
+          >
+            <Languages className="w-3.5 h-3.5" />
+            <span>Arabic (Auto / Manual)</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('seo')}
-            className={`pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`pb-3 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'seo'
                 ? 'border-[#A96F47] text-[#2C1F1A] font-semibold'
                 : 'border-transparent text-[#6E594D] hover:text-[#2C1F1A]'
@@ -357,6 +451,106 @@ export function PageEditorModal({
                 />
               </label>
             </>
+          ) : tab === 'arabic' ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF5F0] border border-[#E6DBD0] rounded-2xl p-4">
+                <div className="space-y-0.5 max-w-lg">
+                  <div className="text-sm font-semibold text-[#2C1F1A]">
+                    Automatic English → Arabic Conversion
+                  </div>
+                  <p className="text-xs text-[#6E594D]">
+                    Even if you leave these empty, switching the website to العربية auto-translates English pages. Click below to generate and save permanent Arabic text now.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={translating}
+                  onClick={() => void handleAutoTranslate()}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#2C1F1A] text-white rounded-full hover:bg-[#413028] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                >
+                  {translating ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Languages className="w-3.5 h-3.5" />
+                  )}
+                  <span>{translating ? 'Translating...' : 'Auto-Translate from English'}</span>
+                </button>
+              </div>
+
+              {translateNote && (
+                <div className="text-xs text-[#8B5734] bg-[#ECCEB8]/35 border border-[#C29774]/40 rounded-xl px-3.5 py-2">
+                  {translateNote}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4" dir="rtl">
+                <label className="block space-y-1.5 text-xs">
+                  <span className="text-[#5C463B] font-medium">عنوان الصفحة (Arabic Title)</span>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={titleAr}
+                    onChange={(e) => setTitleAr(e.target.value)}
+                    placeholder="مثال: تدوير النفايات الإلكترونية"
+                    className={INPUT_CLS}
+                  />
+                </label>
+                <label className="block space-y-1.5 text-xs">
+                  <span className="text-[#5C463B] font-medium">اسم القائمة (Navigation Label AR)</span>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={navLabelAr}
+                    onChange={(e) => setNavLabelAr(e.target.value)}
+                    placeholder="مثال: النفايات الإلكترونية"
+                    className={INPUT_CLS}
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1.5 text-xs" dir="rtl">
+                <span className="text-[#5C463B] font-medium">العنوان الرئيسي (Hero Headline AR)</span>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={heroHeadlineAr}
+                  onChange={(e) => setHeroHeadlineAr(e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </label>
+
+              <label className="block space-y-1.5 text-xs" dir="rtl">
+                <span className="text-[#5C463B] font-medium">العنوان الفرعي (Hero Subtitle AR)</span>
+                <input
+                  type="text"
+                  maxLength={320}
+                  value={heroSubtitleAr}
+                  onChange={(e) => setHeroSubtitleAr(e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </label>
+
+              <label className="block space-y-1.5 text-xs" dir="rtl">
+                <span className="text-[#5C463B] font-medium">محتوى الصفحة بالعربية (Body Content AR)</span>
+                <textarea
+                  rows={5}
+                  maxLength={12000}
+                  value={bodyContentAr}
+                  onChange={(e) => setBodyContentAr(e.target.value)}
+                  className={`${INPUT_CLS} leading-relaxed resize-y`}
+                />
+              </label>
+
+              <label className="block space-y-1.5 text-xs" dir="rtl">
+                <span className="text-[#5C463B] font-medium">النقاط الرئيسية (سطر لكل نقطة)</span>
+                <textarea
+                  rows={4}
+                  value={highlightsArText}
+                  onChange={(e) => setHighlightsArText(e.target.value)}
+                  className={`${INPUT_CLS} resize-y`}
+                />
+              </label>
+            </div>
           ) : (
             <div className="space-y-5">
               {/* Live Google Search Snippet Preview */}

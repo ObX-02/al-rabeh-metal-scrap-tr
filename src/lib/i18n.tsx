@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export type Lang = 'en' | 'ar';
 
@@ -31,8 +39,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    // Keep <html> dir="ltr" so live Google Maps WebGL canvas and root scrollbar never freeze on toggle;
+    // RTL is applied safely to the UI content wrapper via data-lang / dir attribute.
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.setAttribute('data-lang', lang);
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {
@@ -40,15 +50,18 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [lang]);
 
-  const setLang = (next: Lang) => setLangState(next);
-  const toggleLang = () => setLangState((prev) => (prev === 'en' ? 'ar' : 'en'));
-  const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
+  const setLang = useCallback((next: Lang) => setLangState(next), []);
+  const toggleLang = useCallback(() => {
+    setLangState((prev) => (prev === 'en' ? 'ar' : 'en'));
+  }, []);
+  const t = useCallback((en: string, ar: string) => (lang === 'ar' ? ar : en), [lang]);
 
-  return (
-    <LanguageContext.Provider value={{ lang, isRtl: lang === 'ar', setLang, toggleLang, t }}>
-      {children}
-    </LanguageContext.Provider>
+  const value = useMemo(
+    () => ({ lang, isRtl: lang === 'ar', setLang, toggleLang, t }),
+    [lang, setLang, toggleLang, t],
   );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {

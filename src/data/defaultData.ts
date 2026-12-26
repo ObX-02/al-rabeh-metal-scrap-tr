@@ -122,7 +122,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultKeywords:
     'Al Rabeh Metal Scrap, metal scrap Sharjah, copper scrap UAE, aluminum scrap Industrial Area 10, cable trays scrap, appliance scrap Sharjah',
   defaultOgImage: REAL_PHOTOS.signboard,
-  robotsTxt: 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml',
+  robotsTxt: 'User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://al-rabeh-metal-scrap-tr.vercel.app/sitemap.xml',
   placeId: '',
   lat: 25.29978,
   lng: 55.42222,

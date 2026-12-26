@@ -1,5 +1,8 @@
 import { ArrowRight } from 'lucide-react';
+import { ARABIC_PAGES } from '../data/arabicContent';
 import { ASSETS } from '../data/defaultData';
+import { getLocalizedPageLabel } from '../lib/autoTranslate';
+import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView } from '../types';
 import { SafeImage } from './SafeImage';
@@ -15,6 +18,7 @@ export function ServicesIndexView({
   googleProfile,
   onNavigate,
 }: ServicesIndexViewProps) {
+  const { lang, t } = useLanguage();
   const services = pages
     .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
     .sort((a, b) => a.order - b.order);
@@ -32,13 +36,16 @@ export function ServicesIndexView({
   return (
     <div className="min-h-screen bg-[#FAF5F0] pt-24 md:pt-28 pb-20">
       <section className="max-w-[1380px] mx-auto px-6 md:px-10 mb-12 text-center space-y-3 animate-fade-up">
-        <p className="text-xs font-semibold text-[#8B5734]">All Services</p>
+        <p className="text-xs font-semibold text-[#8B5734]">{t('All Services', 'جميع الخدمات')}</p>
         <h1 className="text-3xl md:text-5xl font-display font-extrabold text-[#2C1F1A] tracking-tight">
-          Metal Trading &amp;{' '}
-          <span className="text-[#A96F47]">Clearance Services</span>
+          {t('Metal Trading & ', 'تجارة المعادن و')}
+          <span className="text-[#A96F47]">{t('Clearance Services', 'خدمات التصفية')}</span>
         </h1>
         <p className="text-sm md:text-base text-[#6E594D] max-w-2xl mx-auto">
-          Select any service below to open its dedicated page with grades, pickup info, and instant quote requests.
+          {t(
+            'Select any service below to open its dedicated page with grades, pickup info, and instant quote requests.',
+            'اختر أي خدمة أدناه لفتح صفحتها الخاصة ومعلومات الاستلام وطلب التسعيرة.',
+          )}
         </p>
       </section>
 
@@ -46,6 +53,14 @@ export function ServicesIndexView({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.map((service, idx) => {
             const view: RouteView = { kind: 'page', slug: service.slug };
+            const ar = ARABIC_PAGES[service.slug];
+            const cardTitle =
+              lang === 'ar' ? service.titleAr || ar?.title || service.title : service.title;
+            const cardSub =
+              lang === 'ar'
+                ? service.heroSubtitleAr || ar?.heroSubtitle || service.heroSubtitle
+                : service.heroSubtitle;
+
             return (
               <a
                 key={service.id}
@@ -61,25 +76,25 @@ export function ServicesIndexView({
                       fallbackPool[idx % fallbackPool.length]
                     }
                     fallbackSrc={fallbackPool[idx % fallbackPool.length]}
-                    alt={service.title}
+                    alt={cardTitle}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                   <div>
                     <div className="text-xs font-semibold text-[#8B5734]">
-                      {service.navLabel || 'Service'}
+                      {getLocalizedPageLabel(service, lang)}
                     </div>
                     <h2 className="mt-1.5 text-xl font-display font-bold text-[#2C1F1A] leading-snug">
-                      {service.title}
+                      {cardTitle}
                     </h2>
                     <p className="mt-2 text-sm text-[#6E594D] leading-relaxed line-clamp-2">
-                      {service.heroSubtitle}
+                      {cardSub}
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2C1F1A] group-hover:text-[#A96F47] transition-colors">
-                    <span>Open Service Page</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>{t('Open Service Page', 'فتح صفحة الخدمة')}</span>
+                    <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                   </span>
                 </div>
               </a>

@@ -261,6 +261,7 @@ export function LocationMapSection({
 
           <div
             ref={reviewsRef}
+            dir="ltr"
             className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
             style={{ scrollbarWidth: 'thin' }}
           >
@@ -422,7 +423,10 @@ export function LocationMapSection({
           </div>
 
           {/* Interactive Google Map Card */}
-          <div className="lg:col-span-7 min-h-[380px] lg:min-h-[460px] rounded-3xl border border-[#E6DBD0] overflow-hidden shadow-[0_14px_36px_rgba(44,31,26,0.08)] bg-[#F3EAE1]">
+          <div
+            dir="ltr"
+            className="lg:col-span-7 min-h-[380px] lg:min-h-[460px] rounded-3xl border border-[#E6DBD0] overflow-hidden shadow-[0_14px_36px_rgba(44,31,26,0.08)] bg-[#F3EAE1]"
+          >
             {hasMapsKey ? (
               <GoogleMap
                 defaultCenter={coords}

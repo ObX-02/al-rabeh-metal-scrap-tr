@@ -1,5 +1,6 @@
 import { ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { SECONDARY_CONTACT } from '../data/defaultData';
+import { getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView, SiteSettings } from '../types';
@@ -20,7 +21,7 @@ export function Footer({
   onNavigate,
   onOpenQuote,
 }: FooterProps) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const servicePages = pages
     .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
     .sort((a, b) => a.order - b.order);
@@ -110,7 +111,7 @@ export function Footer({
                       onClick={(e) => linkClick(e, view)}
                       className="text-[#6E594D] hover:text-[#2C1F1A] transition-colors"
                     >
-                      {sp.navLabel || sp.title}
+                      {getLocalizedPageLabel(sp, lang)}
                     </a>
                   </li>
                 );
@@ -178,7 +179,7 @@ export function Footer({
                       onClick={(e) => linkClick(e, view)}
                       className="text-[#6E594D] hover:text-[#2C1F1A] transition-colors"
                     >
-                      {cp.navLabel || cp.title}
+                      {getLocalizedPageLabel(cp, lang)}
                     </a>
                   </li>
                 );

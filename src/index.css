@@ -28,17 +28,24 @@
     font-family: var(--font-display);
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
-  html[dir="rtl"],
-  html[dir="rtl"] body,
-  html[dir="rtl"] h1,
-  html[dir="rtl"] h2,
-  html[dir="rtl"] h3,
-  html[dir="rtl"] h4,
-  html[dir="rtl"] .font-display {
+  html[data-lang="ar"],
+  html[data-lang="ar"] body,
+  html[data-lang="ar"] h1,
+  html[data-lang="ar"] h2,
+  html[data-lang="ar"] h3,
+  html[data-lang="ar"] h4,
+  html[data-lang="ar"] .font-display,
+  [dir="rtl"],
+  [dir="rtl"] .font-display {
     font-family: "Cairo", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   }
 

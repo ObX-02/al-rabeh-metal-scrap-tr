@@ -1,7 +1,10 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { ASSETS } from '../data/defaultData';
+import { getLocalizedPageLabel, useLocalizedPage } from '../lib/autoTranslate';
+import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { CmsPage, GoogleBusinessProfile, RouteView } from '../types';
+import { InlineQuoteForm } from './InlineQuoteForm';
 import { SafeImage } from './SafeImage';
 
 interface DynamicPageViewProps {
@@ -10,15 +13,28 @@ interface DynamicPageViewProps {
   googleProfile: GoogleBusinessProfile | null;
   onNavigate: (view: RouteView) => void;
   onOpenQuote: (subject?: string) => void;
+  onSubmitInquiry?: (data: {
+    name: string;
+    email: string;
+    phone: string;
+    material: string;
+    quantity: string;
+    message: string;
+    images?: string[];
+  }) => Promise<void>;
 }
 
 export function DynamicPageView({
-  page,
+  page: rawPage,
   allPages,
   googleProfile,
   onNavigate,
   onOpenQuote,
+  onSubmitInquiry,
 }: DynamicPageViewProps) {
+  const { lang, t } = useLanguage();
+  const page = useLocalizedPage(rawPage, lang);
+
   const serviceSiblings = allPages
     .filter((p) => p.published && (p.category === 'service' || p.showInServicesMenu))
     .sort((a, b) => a.order - b.order);
@@ -29,9 +45,9 @@ export function DynamicPageView({
     .filter(Boolean);
 
   const heroImage =
-    page.heroImage || googleProfile?.photos?.[0]?.url || ASSETS.heroYard;
+    rawPage.heroImage || googleProfile?.photos?.[0]?.url || ASSETS.heroYard;
 
-  const isService = page.category === 'service' || page.showInServicesMenu;
+  const isService = rawPage.category === 'service' || rawPage.showInServicesMenu;
 
   return (
     <div className="min-h-screen bg-[#FAF5F0] pt-20 md:pt-24">
@@ -58,16 +74,20 @@ export function DynamicPageView({
               }
               className="inline-flex items-center gap-2 text-xs text-white/85 hover:text-white mb-5 transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isService ? 'Back to All Services' : 'Back to Home'}</span>
+              <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+              <span>
+                {isService
+                  ? t('Back to All Services', 'العودة إلى جميع الخدمات')
+                  : t('Back to Home', 'العودة إلى الرئيسية')}
+              </span>
             </a>
 
             <p className="text-xs text-[#ECCEB8] font-medium">
-              {page.category === 'service'
-                ? 'Services'
-                : page.category === 'core'
-                  ? 'Company'
-                  : 'Page'}
+              {rawPage.category === 'service'
+                ? t('Services', 'خدماتنا')
+                : rawPage.category === 'core'
+                  ? t('Company', 'الشركة')
+                  : t('Page', 'صفحة')}
               {' · '}
               {page.title}
             </p>
@@ -98,7 +118,10 @@ export function DynamicPageView({
                 paragraphs.map((para, idx) => <p key={idx}>{para}</p>)
               ) : (
                 <p className="text-[#6E594D]">
-                  Content for this page can be edited in the Admin Dashboard.
+                  {t(
+                    'Content for this page can be edited in the Admin Dashboard.',
+                    'يمكن تعديل محتوى هذه الصفحة من لوحة التحكم.',
+                  )}
                 </p>
               )}
             </div>
@@ -106,7 +129,7 @@ export function DynamicPageView({
             {page.highlights && page.highlights.length > 0 && (
               <div className="bg-[#F3EAE1] border border-[#E6DBD0] rounded-3xl p-7 md:p-8">
                 <h2 className="text-lg font-display font-bold text-[#2C1F1A] mb-5">
-                  Key Highlights
+                  {t('Key Highlights', 'أبرز المميزات')}
                 </h2>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-[#2C1F1A]">
                   {page.highlights.map((item, idx) => (
@@ -119,47 +142,52 @@ export function DynamicPageView({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => onOpenQuote(page.title)}
-                className="px-7 py-3 text-sm font-semibold bg-[#A96F47] hover:bg-[#8B5734] text-white rounded-full transition-colors cursor-pointer"
-              >
-                Request Quote for {page.navLabel || page.title}
-              </button>
-              <a
-                href={viewToPath({ kind: 'contact' }, allPages)}
-                onClick={(e) => handleRouteAnchorClick(e, { kind: 'contact' }, onNavigate)}
-                className="px-6 py-3 text-sm font-semibold text-[#2C1F1A] bg-white border border-[#E6DBD0] hover:border-[#A96F47] rounded-full transition-colors"
-              >
-                Contact Yard
-              </a>
-            </div>
+            {!onSubmitInquiry && (
+              <div className="flex flex-wrap items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenQuote(rawPage.title)}
+                  className="px-7 py-3 text-sm font-semibold bg-[#A96F47] hover:bg-[#8B5734] text-white rounded-full transition-colors cursor-pointer"
+                >
+                  {t(
+                    `Request Quote for ${page.navLabel || page.title}`,
+                    `اطلب تسعيرة لـ ${page.navLabel || page.title}`,
+                  )}
+                </button>
+                <a
+                  href={viewToPath({ kind: 'contact' }, allPages)}
+                  onClick={(e) => handleRouteAnchorClick(e, { kind: 'contact' }, onNavigate)}
+                  className="px-6 py-3 text-sm font-semibold text-[#2C1F1A] bg-white border border-[#E6DBD0] hover:border-[#A96F47] rounded-full transition-colors"
+                >
+                  {t('Contact Yard', 'تواصل مع الساحة')}
+                </a>
+              </div>
+            )}
           </div>
 
           {isService && (
             <aside className="lg:col-span-4 bg-white border border-[#E6DBD0] rounded-3xl p-6 space-y-2 shadow-[0_10px_28px_rgba(44,31,26,0.05)]">
               <h2 className="text-sm font-display font-bold text-[#2C1F1A] pb-3 border-b border-[#EFE6DD]">
-                All Service Sub-Pages
+                {t('All Service Sub-Pages', 'جميع صفحات الخدمات')}
               </h2>
               <div className="divide-y divide-[#EFE6DD]">
                 {serviceSiblings.map((sibling) => {
-                  const active = sibling.slug === page.slug;
+                  const active = sibling.slug === rawPage.slug;
                   const view: RouteView = { kind: 'page', slug: sibling.slug };
                   return (
                     <a
                       key={sibling.id}
                       href={viewToPath(view, allPages)}
                       onClick={(e) => handleRouteAnchorClick(e, view, onNavigate)}
-                      className={`w-full py-3.5 flex items-center justify-between gap-3 text-left text-sm transition-colors ${
+                      className={`w-full py-3.5 flex items-center justify-between gap-3 text-start text-sm transition-colors ${
                         active
                           ? 'text-[#8B5734] font-bold'
                           : 'text-[#57453B] hover:text-[#2C1F1A]'
                       }`}
                     >
-                      <span>{sibling.navLabel || sibling.title}</span>
+                      <span>{getLocalizedPageLabel(sibling, lang)}</span>
                       <ArrowRight
-                        className={`w-4 h-4 shrink-0 ${
+                        className={`w-4 h-4 shrink-0 rtl:rotate-180 ${
                           active ? 'text-[#A96F47]' : 'text-[#C8B8A9]'
                         }`}
                       />
@@ -170,6 +198,9 @@ export function DynamicPageView({
             </aside>
           )}
         </div>
+
+        {/* Direct visible Quote & Photo Upload Form on every service/custom page */}
+        {onSubmitInquiry && <InlineQuoteForm onSubmitInquiry={onSubmitInquiry} />}
       </section>
     </div>
   );

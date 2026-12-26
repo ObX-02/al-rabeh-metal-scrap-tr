@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Languages, Menu, Search, X } from 'lucide-react';
+import { getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type { CmsPage, RouteView, SiteSettings } from '../types';
@@ -130,7 +131,7 @@ export function Header({
             </button>
 
             {servicesOpen && (
-              <div className="absolute left-0 top-full pt-3 w-64 z-50">
+              <div className="absolute start-0 top-full pt-3 w-64 z-50">
                 <div className="bg-white border border-[#E6DBD0] rounded-2xl shadow-[0_18px_40px_rgba(44,31,26,0.12)] py-2 overflow-hidden">
                   <a
                     href={viewToPath({ kind: 'services' }, pages)}
@@ -146,9 +147,9 @@ export function Header({
                         key={sp.id}
                         href={viewToPath(view, pages)}
                         onClick={(e) => linkClick(e, view)}
-                        className="block w-full text-left px-4 py-2.5 text-sm text-[#57453B] hover:text-[#2C1F1A] hover:bg-[#FAF5F0] transition-colors"
+                        className="block w-full text-start px-4 py-2.5 text-sm text-[#57453B] hover:text-[#2C1F1A] hover:bg-[#FAF5F0] transition-colors"
                       >
-                        {sp.navLabel || sp.title}
+                        {getLocalizedPageLabel(sp, lang)}
                       </a>
                     );
                   })}
@@ -192,7 +193,7 @@ export function Header({
                     : ''
                 }`}
               >
-                {cp.navLabel}
+                {getLocalizedPageLabel(cp, lang)}
               </a>
             );
           })}
@@ -234,7 +235,7 @@ export function Header({
             onClick={onOpenQuote}
             className="hidden sm:inline-flex items-center px-5 py-2.5 text-xs md:text-sm font-semibold text-white bg-[#A96F47] hover:bg-[#8B5734] rounded-full shadow-[0_6px_18px_rgba(169,111,71,0.28)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {t('Quote & Upload Photos', 'اطلب تسعيرة وأرسل صور')}
+            {t('Get Free Quote', 'اطلب تسعيرة مجانية')}
           </button>
 
           <button
@@ -283,7 +284,7 @@ export function Header({
                     onClick={(e) => linkClick(e, view)}
                     className="block w-full text-start text-sm text-[#6E594D] hover:text-[#2C1F1A] py-1"
                   >
-                    {sp.navLabel || sp.title}
+                    {getLocalizedPageLabel(sp, lang)}
                   </a>
                 );
               })}
@@ -312,7 +313,7 @@ export function Header({
                 onClick={(e) => linkClick(e, view)}
                 className="block w-full text-start text-base font-medium text-[#57453B] py-1"
               >
-                {cp.navLabel}
+                {getLocalizedPageLabel(cp, lang)}
               </a>
             );
           })}
@@ -332,7 +333,7 @@ export function Header({
               }}
               className="w-full py-3 text-sm font-semibold text-white bg-[#A96F47] rounded-full hover:bg-[#8B5734] transition-colors cursor-pointer"
             >
-              {t('Quote & Upload Photos', 'اطلب تسعيرة وأرسل صور')}
+              {t('Get Free Quote', 'اطلب تسعيرة مجانية')}
             </button>
             <a
               href={viewToPath({ kind: 'admin' }, pages)}

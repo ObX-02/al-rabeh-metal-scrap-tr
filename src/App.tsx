@@ -48,7 +48,7 @@ import type {
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 export default function App() {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -112,13 +112,23 @@ export default function App() {
         ? query(collection(db, 'pages'), limit(50))
         : query(collection(db, 'pages'), where('published', '==', true), limit(50));
       const snap = await getDocs(pagesQuery);
-      if (!snap.empty) {
-        setPages(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CmsPage, 'id'>) })),
-        );
+      const mergedPages = new Map<string, CmsPage>();
+      for (const dp of DEFAULT_PAGES) {
+        mergedPages.set(dp.id, dp);
       }
+      if (!snap.empty) {
+        for (const d of snap.docs) {
+          const remote = { id: d.id, ...(d.data() as Omit<CmsPage, 'id'>) };
+          mergedPages.set(d.id, remote);
+        }
+      }
+      // If a default page was explicitly set published=false by admin in Firestore, hide it for visitors
+      const finalPages = Array.from(mergedPages.values())
+        .filter((p) => isAdmin || p.published)
+        .sort((a, b) => a.order - b.order);
+      setPages(finalPages);
     } catch {
-      // Keep default pages if Firestore collection is empty
+      setPages(DEFAULT_PAGES);
     }
 
     try {
@@ -126,13 +136,22 @@ export default function App() {
         ? query(collection(db, 'catalogItems'), limit(50))
         : query(collection(db, 'catalogItems'), where('published', '==', true), limit(50));
       const snap = await getDocs(catalogQuery);
-      if (!snap.empty) {
-        setCatalogItems(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CatalogItem, 'id'>) })),
-        );
+      const mergedCatalog = new Map<string, CatalogItem>();
+      for (const dc of DEFAULT_CATALOG_ITEMS) {
+        mergedCatalog.set(dc.id, dc);
       }
+      if (!snap.empty) {
+        for (const d of snap.docs) {
+          mergedCatalog.set(d.id, { id: d.id, ...(d.data() as Omit<CatalogItem, 'id'>) });
+        }
+      }
+      setCatalogItems(
+        Array.from(mergedCatalog.values())
+          .filter((item) => isAdmin || item.published)
+          .sort((a, b) => a.order - b.order),
+      );
     } catch {
-      // Keep default catalog items if empty
+      setCatalogItems(DEFAULT_CATALOG_ITEMS);
     }
 
     try {
@@ -140,13 +159,18 @@ export default function App() {
         ? query(collection(db, 'blogPosts'), limit(50))
         : query(collection(db, 'blogPosts'), where('published', '==', true), limit(50));
       const snap = await getDocs(blogQuery);
-      if (!snap.empty) {
-        setBlogPosts(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) })),
-        );
+      const mergedBlog = new Map<string, BlogPost>();
+      for (const dbp of DEFAULT_BLOG_POSTS) {
+        mergedBlog.set(dbp.id, dbp);
       }
+      if (!snap.empty) {
+        for (const d of snap.docs) {
+          mergedBlog.set(d.id, { id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) });
+        }
+      }
+      setBlogPosts(Array.from(mergedBlog.values()).filter((b) => isAdmin || b.published));
     } catch {
-      // Keep default blog posts if empty
+      setBlogPosts(DEFAULT_BLOG_POSTS);
     }
   }, [isAdmin]);
 
@@ -289,6 +313,24 @@ export default function App() {
   );
 
   const openQuote = (mat?: string) => {
+    const formEl = document.getElementById('quote-form');
+    if (formEl && !mat) {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!mat) {
+      setRoute({ kind: 'home' });
+      window.history.pushState({}, '', '/');
+      window.setTimeout(() => {
+        const homeForm = document.getElementById('quote-form');
+        if (homeForm) {
+          homeForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          setQuoteOpen(true);
+        }
+      }, 150);
+      return;
+    }
     setQuoteMaterial(mat);
     setQuoteOpen(true);
   };
@@ -339,7 +381,10 @@ export default function App() {
           onNavigate={navigate}
         />
       ) : (
-        <div className="min-h-screen flex flex-col bg-[#FAF5F0] text-[#2C1F1A]">
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="min-h-screen flex flex-col bg-[#FAF5F0] text-[#2C1F1A] overflow-x-clip"
+        >
           <Header
             settings={settings}
             pages={pages}
@@ -358,6 +403,7 @@ export default function App() {
                   googleProfile={googleProfile}
                   onNavigate={navigate}
                   onOpenQuote={() => openQuote()}
+                  onSubmitInquiry={handleSubmitInquiry}
                 />
                 <ShowcaseSection
                   settings={settings}
@@ -444,6 +490,7 @@ export default function App() {
                 googleProfile={googleProfile}
                 onNavigate={navigate}
                 onOpenQuote={openQuote}
+                onSubmitInquiry={handleSubmitInquiry}
               />
             )}
 

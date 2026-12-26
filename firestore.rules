@@ -112,6 +112,7 @@ service cloud.firestore {
         'showInNav', 'showInServicesMenu', 'order', 'published',
         'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImage',
         'seoCanonical', 'seoRobots', 'seoSchemaType',
+        'titleAr', 'navLabelAr', 'heroHeadlineAr', 'heroSubtitleAr', 'bodyContentAr', 'highlightsAr',
         'authorId', 'createdAt', 'updatedAt'
       ]) &&
       isStr(data.slug, 1, 100) && data.slug.matches('^[a-z0-9\\-]+$') &&
@@ -126,6 +127,16 @@ service cloud.firestore {
         data.highlights is list &&
         data.highlights.size() <= 10 &&
         (data.highlights.size() == 0 || data.highlights[0] is string)
+      )) &&
+      isOptStr(data, 'titleAr', 160) &&
+      isOptStr(data, 'navLabelAr', 80) &&
+      isOptStr(data, 'heroHeadlineAr', 220) &&
+      isOptStr(data, 'heroSubtitleAr', 360) &&
+      isOptStr(data, 'bodyContentAr', 16000) &&
+      (!('highlightsAr' in data) || (
+        data.highlightsAr is list &&
+        data.highlightsAr.size() <= 10 &&
+        (data.highlightsAr.size() == 0 || data.highlightsAr[0] is string)
       )) &&
       data.showInNav is bool &&
       data.showInServicesMenu is bool &&
@@ -266,7 +277,9 @@ service cloud.firestore {
           'heroSubtitle', 'heroImage', 'bodyContent', 'highlights',
           'showInNav', 'showInServicesMenu', 'order', 'published',
           'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImage',
-          'seoCanonical', 'seoRobots', 'seoSchemaType', 'updatedAt'
+          'seoCanonical', 'seoRobots', 'seoSchemaType',
+          'titleAr', 'navLabelAr', 'heroHeadlineAr', 'heroSubtitleAr', 'bodyContentAr', 'highlightsAr',
+          'updatedAt'
         ]);
       allow delete: if isValidId(pageId) && isAdmin();
     }

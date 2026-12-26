@@ -9,7 +9,9 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { ARABIC_PAGES } from '../data/arabicContent';
 import { ASSETS } from '../data/defaultData';
+import { getLocalizedCatalogItem, getLocalizedPageLabel } from '../lib/autoTranslate';
 import { useLanguage } from '../lib/i18n';
 import { handleRouteAnchorClick, viewToPath } from '../lib/routes';
 import type {
@@ -39,11 +41,46 @@ const CATEGORIES: Array<'All' | CatalogCategory> = [
   'Industrial',
 ];
 
+const CATEGORY_AR: Record<'All' | CatalogCategory, string> = {
+  All: 'الكل',
+  'Non-Ferrous': 'غير حديدي',
+  Ferrous: 'حديدية',
+  Industrial: 'صناعي',
+};
+
 const SPECIALIST_CARDS = [
-  { name: 'Copper & Brass', role: 'Non-Ferrous Desk', img: ASSETS.copper, tilt: 'animate-tilt-left' },
-  { name: 'Heavy Steel HMS', role: 'Industrial Yards', img: ASSETS.steel, tilt: 'animate-tilt-right' },
-  { name: 'Aluminum Alloys', role: 'Extrusion & Sheets', img: ASSETS.aluminum, tilt: 'animate-tilt-left' },
-  { name: 'Armored Cables', role: 'Electrical Stripping', img: ASSETS.brassCables, tilt: 'animate-tilt-right' },
+  {
+    name: 'Copper & Brass',
+    nameAr: 'النحاس والبراس',
+    role: 'Non-Ferrous Desk',
+    roleAr: 'قسم غير الحديدي',
+    img: ASSETS.copper,
+    tilt: 'animate-tilt-left',
+  },
+  {
+    name: 'Heavy Steel HMS',
+    nameAr: 'الحديد الثقيل HMS',
+    role: 'Industrial Yards',
+    roleAr: 'الساحات الصناعية',
+    img: ASSETS.steel,
+    tilt: 'animate-tilt-right',
+  },
+  {
+    name: 'Aluminum Alloys',
+    nameAr: 'سبائك الألمنيوم',
+    role: 'Extrusion & Sheets',
+    roleAr: 'البروفيلات والألواح',
+    img: ASSETS.aluminum,
+    tilt: 'animate-tilt-left',
+  },
+  {
+    name: 'Armored Cables',
+    nameAr: 'الكابلات المسلحة',
+    role: 'Electrical Stripping',
+    roleAr: 'تدوير الكابلات',
+    img: ASSETS.brassCables,
+    tilt: 'animate-tilt-right',
+  },
 ];
 
 export function ShowcaseSection({
@@ -55,7 +92,7 @@ export function ShowcaseSection({
   onNavigate,
   showBanner = true,
 }: ShowcaseSectionProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [category, setCategory] = useState<'All' | CatalogCategory>('All');
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
   const [previewId, setPreviewId] = useState<string>('');
@@ -189,11 +226,12 @@ export function ShowcaseSection({
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4" dir="ltr">
             {/* Row 1: continuously drifts left */}
             <div className="overflow-hidden">
               <div className="animate-marquee-left gap-4 px-2">
-                {rowOne.map((item, idx) => {
+                {rowOne.map((rawItem, idx) => {
+                  const item = getLocalizedCatalogItem(rawItem, lang);
                   const img =
                     gbpPhotos[idx % Math.max(1, gbpPhotos.length)]?.url ||
                     item.image ||
@@ -202,7 +240,7 @@ export function ShowcaseSection({
                     <button
                       key={`r1-${item.id}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedItem(item)}
+                      onClick={() => setSelectedItem(rawItem)}
                       className="group relative w-[220px] sm:w-[250px] h-[175px] shrink-0 rounded-2xl overflow-hidden shadow-[0_10px_26px_rgba(44,31,26,0.12)] border border-[#E6DBD0] cursor-pointer text-left transition-transform duration-300 hover:-translate-y-1.5"
                     >
                       <SafeImage
@@ -232,7 +270,8 @@ export function ShowcaseSection({
             {/* Row 2: continuously drifts right */}
             <div className="overflow-hidden">
               <div className="animate-marquee-right gap-4 px-2">
-                {rowTwo.map((item, idx) => {
+                {rowTwo.map((rawItem, idx) => {
+                  const item = getLocalizedCatalogItem(rawItem, lang);
                   const img =
                     item.image ||
                     gbpPhotos[(idx + 2) % Math.max(1, gbpPhotos.length)]?.url ||
@@ -241,7 +280,7 @@ export function ShowcaseSection({
                     <button
                       key={`r2-${item.id}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedItem(item)}
+                      onClick={() => setSelectedItem(rawItem)}
                       className="group relative w-[220px] sm:w-[250px] h-[175px] shrink-0 rounded-2xl overflow-hidden shadow-[0_10px_26px_rgba(44,31,26,0.12)] border border-[#E6DBD0] cursor-pointer text-left transition-transform duration-300 hover:-translate-y-1.5"
                     >
                       <SafeImage
@@ -259,7 +298,7 @@ export function ShowcaseSection({
                           {item.title}
                         </div>
                         <div className="text-[11px] text-white/80 mt-0.5 truncate">
-                          {item.category} · {item.pickupLabel}
+                          {lang === 'ar' ? CATEGORY_AR[rawItem.category] : item.category} · {item.pickupLabel}
                         </div>
                       </div>
                     </button>
@@ -300,8 +339,12 @@ export function ShowcaseSection({
                   ))}
                 </div>
                 <div className="text-[11px] leading-tight">
-                  <div className="font-display font-bold text-[#2C1F1A]">Live Yard Rates</div>
-                  <div className="text-[#6E594D]">Updated daily</div>
+                  <div className="font-display font-bold text-[#2C1F1A]">
+                    {t('Live Yard Rates', 'أسعار الساحة المباشرة')}
+                  </div>
+                  <div className="text-[#6E594D]">
+                    {t('Updated daily', 'تحديث يومي')}
+                  </div>
                 </div>
               </div>
 
@@ -369,26 +412,26 @@ export function ShowcaseSection({
               <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-5 border-t border-[#E6DBD0]">
                 <div>
                   <div className="text-sm font-display font-bold text-[#2C1F1A]">
-                    Accurate Grading
+                    {t('Accurate Grading', 'فرز دقيق')}
                   </div>
                   <div className="text-xs text-[#6E594D] mt-1">
-                    Alloy-by-alloy valuation on arrival.
+                    {t('Alloy-by-alloy valuation on arrival.', 'تقييم كل سبيكة بدقة عند الوصول.')}
                   </div>
                 </div>
                 <div>
                   <div className="text-sm font-display font-bold text-[#2C1F1A]">
-                    Prompt Settlement
+                    {t('Prompt Settlement', 'دفع فوري')}
                   </div>
                   <div className="text-xs text-[#6E594D] mt-1">
-                    Immediate payout after weighing.
+                    {t('Immediate payout after weighing.', 'تحويل أو دفع نقدي مباشر بعد الوزن.')}
                   </div>
                 </div>
                 <div>
                   <div className="text-sm font-display font-bold text-[#2C1F1A]">
-                    Full Clearance
+                    {t('Full Clearance', 'تصفية شاملة')}
                   </div>
                   <div className="text-xs text-[#6E594D] mt-1">
-                    From small lots to entire plants.
+                    {t('From small lots to entire plants.', 'من الكميات الصغيرة إلى المصانع الكاملة.')}
                   </div>
                 </div>
               </div>
@@ -421,10 +464,10 @@ export function ShowcaseSection({
                     />
                   </div>
                   <div className="font-display font-bold text-[#2C1F1A] text-sm">
-                    {card.name}
+                    {lang === 'ar' ? card.nameAr : card.name}
                   </div>
                   <div className="text-[11px] font-semibold text-[#8B5734] bg-[#ECCEB8]/45 px-3 py-1 rounded-full">
-                    {card.role}
+                    {lang === 'ar' ? card.roleAr : card.role}
                   </div>
                 </div>
               ))}
@@ -452,6 +495,14 @@ export function ShowcaseSection({
             {serviceCards.map((sp, idx) => {
               const view: RouteView = { kind: 'page', slug: sp.slug };
               const tone = bentoTones[idx % bentoTones.length];
+              const arFallback = ARABIC_PAGES[sp.slug];
+              const displayLabel = getLocalizedPageLabel(sp, lang) || t('Service', 'خدمة');
+              const displayTitle =
+                lang === 'ar' ? sp.titleAr || arFallback?.title || sp.title : sp.title;
+              const displaySubtitle =
+                lang === 'ar'
+                  ? sp.heroSubtitleAr || arFallback?.heroSubtitle || sp.heroSubtitle
+                  : sp.heroSubtitle;
               return (
                 <a
                   key={sp.id}
@@ -469,26 +520,26 @@ export function ShowcaseSection({
                   />
                   <div className="space-y-2.5 relative z-10">
                     <div className="text-xs font-semibold text-[#8B5734]">
-                      {sp.navLabel || 'Service'}
+                      {displayLabel}
                     </div>
                     <h3 className="text-2xl font-display font-bold text-[#2C1F1A] leading-snug">
-                      {sp.title}
+                      {displayTitle}
                     </h3>
                     <p className="text-sm text-[#6E594D] leading-relaxed line-clamp-2">
-                      {sp.heroSubtitle}
+                      {displaySubtitle}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 relative z-10">
                     <span className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-[#2C1F1A] bg-white rounded-full border border-[#E6DBD0] group-hover:bg-[#2C1F1A] group-hover:text-white transition-colors">
-                      <span>Open Service Page</span>
+                      <span>{t('Open Service Page', 'عرض صفحة الخدمة')}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </span>
                     <div className="w-20 h-14 rounded-xl overflow-hidden border border-white shadow-sm shrink-0">
                       <SafeImage
                         src={sp.heroImage || fallbackPool[idx % fallbackPool.length]}
                         fallbackSrc={fallbackPool[idx % fallbackPool.length]}
-                        alt={sp.title}
+                        alt={displayTitle}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
@@ -539,7 +590,7 @@ export function ShowcaseSection({
                       : 'bg-white border border-[#E6DBD0] text-[#57453B] hover:border-[#A96F47]'
                   }`}
                 >
-                  {tab}
+                  {lang === 'ar' ? CATEGORY_AR[tab] : tab}
                 </button>
               );
             })}
@@ -548,14 +599,15 @@ export function ShowcaseSection({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Material Selector List */}
             <div className="lg:col-span-6 space-y-3">
-              {filteredItems.map((item) => {
-                const active = activePreview?.id === item.id;
+              {filteredItems.map((rawItem) => {
+                const item = getLocalizedCatalogItem(rawItem, lang);
+                const active = activePreview?.id === rawItem.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setPreviewId(item.id)}
-                    className={`w-full text-left p-5 rounded-2xl border flex items-center justify-between gap-4 transition-all cursor-pointer ${
+                    onClick={() => setPreviewId(rawItem.id)}
+                    className={`w-full ${lang === 'ar' ? 'text-right' : 'text-left'} p-5 rounded-2xl border flex items-center justify-between gap-4 transition-all cursor-pointer ${
                       active
                         ? 'bg-white border-[#A96F47] shadow-[0_12px_28px_rgba(44,31,26,0.08)] translate-x-1'
                         : 'bg-white/75 border-[#E6DBD0] hover:bg-white'
@@ -585,129 +637,135 @@ export function ShowcaseSection({
 
             {/* Right Large Preview Card */}
             <div className="lg:col-span-6">
-              {activePreview && (
-                <div
-                  key={activePreview.id}
-                  className="animate-fade-up relative h-full min-h-[380px] rounded-[28px] overflow-hidden shadow-[0_22px_50px_rgba(44,31,26,0.14)] border-4 border-white bg-[#2C1F1A]"
-                >
-                  <SafeImage
-                    src={activePreview.image || ASSETS.copper}
-                    fallbackSrc={ASSETS.copper}
-                    alt={activePreview.title}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 warm-scrim" />
-                  <div className="relative z-10 h-full p-8 flex flex-col justify-end text-white space-y-3">
-                    <div className="text-xs text-[#ECCEB8] font-medium">
-                      {activePreview.category} · {activePreview.pickupLabel}
-                    </div>
-                    <h3 className="text-3xl font-display font-extrabold tracking-tight">
-                      {activePreview.title}
-                    </h3>
-                    <p className="text-sm text-white/85 max-w-md leading-relaxed line-clamp-3">
-                      {activePreview.description}
-                    </p>
-                    <div className="pt-2 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onRequestQuoteForMaterial(activePreview.title)}
-                        className="px-6 py-2.5 text-xs font-semibold text-[#2C1F1A] bg-white hover:bg-[#FAF5F0] rounded-full cursor-pointer transition-colors"
-                      >
-                        Quote {activePreview.title}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedItem(activePreview)}
-                        className="px-5 py-2.5 text-xs font-semibold text-white border border-white/60 hover:bg-white/15 rounded-full cursor-pointer transition-colors"
-                      >
-                        View Specs
-                      </button>
+              {activePreview && (() => {
+                const localizedPreview = getLocalizedCatalogItem(activePreview, lang);
+                return (
+                  <div
+                    key={activePreview.id}
+                    className="animate-fade-up relative h-full min-h-[380px] rounded-[28px] overflow-hidden shadow-[0_22px_50px_rgba(44,31,26,0.14)] border-4 border-white bg-[#2C1F1A]"
+                  >
+                    <SafeImage
+                      src={activePreview.image || ASSETS.copper}
+                      fallbackSrc={ASSETS.copper}
+                      alt={localizedPreview.title}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 warm-scrim" />
+                    <div className="relative z-10 h-full p-8 flex flex-col justify-end text-white space-y-3">
+                      <div className="text-xs text-[#ECCEB8] font-medium">
+                        {lang === 'ar' ? CATEGORY_AR[activePreview.category] : activePreview.category} · {localizedPreview.pickupLabel}
+                      </div>
+                      <h3 className="text-3xl font-display font-extrabold tracking-tight">
+                        {localizedPreview.title}
+                      </h3>
+                      <p className="text-sm text-white/85 max-w-md leading-relaxed line-clamp-3">
+                        {localizedPreview.description}
+                      </p>
+                      <div className="pt-2 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onRequestQuoteForMaterial(localizedPreview.title)}
+                          className="px-6 py-2.5 text-xs font-semibold text-[#2C1F1A] bg-white hover:bg-[#FAF5F0] rounded-full cursor-pointer transition-colors"
+                        >
+                          {t(`Quote ${localizedPreview.title}`, `اطلب تسعيرة ${localizedPreview.title}`)}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedItem(activePreview)}
+                          className="px-5 py-2.5 text-xs font-semibold text-white border border-white/60 hover:bg-white/15 rounded-full cursor-pointer transition-colors"
+                        >
+                          {t('View Specs', 'عرض المواصفات')}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         </div>
       </section>
 
       {/* Detail Modal */}
-      {selectedItem && (
-        <div
-          className="fixed inset-0 z-50 bg-[#2C1F1A]/65 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelectedItem(null)}
-        >
+      {selectedItem && (() => {
+        const modalItem = getLocalizedCatalogItem(selectedItem, lang);
+        return (
           <div
-            className="animate-fade-up bg-white border border-[#E6DBD0] rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-[#2C1F1A]/65 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setSelectedItem(null)}
           >
-            <div className="relative h-60">
-              <SafeImage
-                src={selectedItem.image || ASSETS.copper}
-                fallbackSrc={ASSETS.copper}
-                alt={selectedItem.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 warm-scrim" />
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                aria-label="Close material details"
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 text-[#2C1F1A] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <div className="absolute bottom-5 left-6 right-6 text-white">
-                <div className="text-xs text-[#ECCEB8]">
-                  {selectedItem.category} · {selectedItem.materialType}
-                </div>
-                <h3 className="text-2xl font-display font-bold mt-1">
-                  {selectedItem.title}
-                </h3>
-              </div>
-            </div>
-            <div className="p-6 md:p-8 space-y-5 text-[#2C1F1A]">
-              <div className="grid grid-cols-3 gap-4 border-b border-[#EFE6DD] pb-4 text-sm tabular-nums">
-                <div>
-                  <div className="text-xs text-[#6E594D]">Grade</div>
-                  <div className="font-bold mt-0.5">{selectedItem.gradeLabel}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-[#6E594D]">Volume</div>
-                  <div className="font-bold mt-0.5">{selectedItem.volumeLabel}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-[#6E594D]">Dispatch</div>
-                  <div className="font-bold mt-0.5">{selectedItem.pickupLabel}</div>
-                </div>
-              </div>
-              <p className="text-sm text-[#6E594D] leading-relaxed">
-                {selectedItem.description}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const m = selectedItem.title;
-                    setSelectedItem(null);
-                    onRequestQuoteForMaterial(m);
-                  }}
-                  className="px-6 py-2.5 text-sm font-semibold text-white bg-[#A96F47] hover:bg-[#8B5734] rounded-full cursor-pointer"
-                >
-                  Request Quote
-                </button>
+            <div
+              className="animate-fade-up bg-white border border-[#E6DBD0] rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative h-60">
+                <SafeImage
+                  src={selectedItem.image || ASSETS.copper}
+                  fallbackSrc={ASSETS.copper}
+                  alt={modalItem.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 warm-scrim" />
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="px-5 py-2.5 text-sm text-[#6E594D] hover:text-[#2C1F1A] cursor-pointer"
+                  aria-label="Close material details"
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 text-[#2C1F1A] flex items-center justify-center cursor-pointer"
                 >
-                  Close
+                  <X className="w-4 h-4" />
                 </button>
+                <div className="absolute bottom-5 left-6 right-6 text-white">
+                  <div className="text-xs text-[#ECCEB8]">
+                    {lang === 'ar' ? CATEGORY_AR[selectedItem.category] : selectedItem.category} · {selectedItem.materialType}
+                  </div>
+                  <h3 className="text-2xl font-display font-bold mt-1">
+                    {modalItem.title}
+                  </h3>
+                </div>
+              </div>
+              <div className="p-6 md:p-8 space-y-5 text-[#2C1F1A]">
+                <div className="grid grid-cols-3 gap-4 border-b border-[#EFE6DD] pb-4 text-sm tabular-nums">
+                  <div>
+                    <div className="text-xs text-[#6E594D]">{t('Grade', 'الدرجة')}</div>
+                    <div className="font-bold mt-0.5">{modalItem.gradeLabel}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#6E594D]">{t('Volume', 'الكمية')}</div>
+                    <div className="font-bold mt-0.5">{modalItem.volumeLabel}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#6E594D]">{t('Dispatch', 'الاستلام')}</div>
+                    <div className="font-bold mt-0.5">{modalItem.pickupLabel}</div>
+                  </div>
+                </div>
+                <p className="text-sm text-[#6E594D] leading-relaxed">
+                  {modalItem.description}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const m = modalItem.title;
+                      setSelectedItem(null);
+                      onRequestQuoteForMaterial(m);
+                    }}
+                    className="px-6 py-2.5 text-sm font-semibold text-white bg-[#A96F47] hover:bg-[#8B5734] rounded-full cursor-pointer"
+                  >
+                    {t('Request Quote', 'اطلب تسعيرة')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedItem(null)}
+                    className="px-5 py-2.5 text-sm text-[#6E594D] hover:text-[#2C1F1A] cursor-pointer"
+                  >
+                    {t('Close', 'إغلاق')}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

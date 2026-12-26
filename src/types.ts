@@ -61,6 +61,12 @@ export interface CmsPage {
   seoCanonical: string;
   seoRobots: RobotsDirective;
   seoSchemaType: SchemaType;
+  titleAr?: string;
+  navLabelAr?: string;
+  heroHeadlineAr?: string;
+  heroSubtitleAr?: string;
+  bodyContentAr?: string;
+  highlightsAr?: string[];
   authorId: string;
   createdAt?: unknown;
   updatedAt?: unknown;
