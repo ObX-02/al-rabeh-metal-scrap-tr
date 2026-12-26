@@ -13,7 +13,13 @@
       content="Al Rabeh Metal Scrap, metal scrap Sharjah, copper scrap UAE, aluminum scrap Industrial Area 10, steel scrap buyers Sharjah, factory clearance UAE"
     />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://al-rabeh-metal-scrap-tr.vercel.app/" />
+    <link rel="canonical" href="" id="dynamic-canonical" />
+    <script>
+      (function () {
+        var c = document.getElementById('dynamic-canonical');
+        if (c) c.setAttribute('href', window.location.origin + window.location.pathname);
+      })();
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://al-rabeh-metal-scrap-tr.vercel.app/" />
     <meta property="og:site_name" content="AL RABEH METAL SCRAP TR" />
